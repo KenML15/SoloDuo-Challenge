@@ -5,6 +5,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface DuoPairRepository extends JpaRepository<DuoPair, Long> {
-    List<DuoPair> findByWeekNumber(int weekNumber);
-    void deleteByWeekNumber(int weekNumber);
+    List<DuoPair> findByWeekNumberOrderByIdAsc(int weekNumber);
+    boolean existsByWeekNumber(int weekNumber);
 }

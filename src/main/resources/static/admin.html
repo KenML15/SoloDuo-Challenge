@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#090611">
+    <title>Administración · CACHI Challenge</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script defer src="js/admin.js"></script>
+</head>
+<body>
+    <nav class="navbar admin-navbar">
+        <a class="nav-brand" href="/" aria-label="Volver al reto">
+            <img src="img/logo.jpg" alt="" class="nav-logo">
+            <span class="brand-copy"><span class="brand-title">CACHI</span><span class="brand-subtitle">ORGANIZACIÓN</span></span>
+        </a>
+        <span class="admin-label">PANEL PRIVADO</span>
+        <a class="admin-link" href="/">Volver a la web pública</a>
+    </nav>
+    <main class="container admin-container">
+        <header class="page-header">
+            <div><span class="eyebrow">SOLO ORGANIZADORES</span><h1>Administración</h1></div>
+        </header>
+
+        <section id="loginPanel" class="panel admin-login">
+            <h2>Acceso del organizador</h2>
+            <p class="muted">Introduce el token privado configurado en el servidor. No se envía en la URL y se guarda solo durante esta sesión.</p>
+            <form id="loginForm" class="admin-login-form">
+                <input type="password" id="adminToken" placeholder="Token de administrador" required autocomplete="current-password">
+                <button class="btn-magenta" type="submit">Verificar acceso</button>
+            </form>
+            <p id="loginMessage" class="form-message" role="status"></p>
+        </section>
+
+        <section id="adminPanel" class="admin-dashboard" hidden>
+            <div class="section-toolbar">
+                <div><span class="eyebrow">ACCIONES PRIVADAS</span><h2>Control del concurso</h2></div>
+                <button id="logoutBtn" class="btn-ghost" type="button">Cerrar sesión</button>
+            </div>
+            <div class="admin-grid">
+                <article class="panel">
+                    <h2>Registrar participante</h2>
+                    <p class="muted">Añade un Riot ID exacto; se sincronizará automáticamente con Riot.</p>
+                    <form id="playerForm" class="player-form">
+                        <input type="text" id="riotId" placeholder="Riot ID (ej: Nombre#LAN)" required autocomplete="off">
+                        <select id="mainRole" aria-label="Rol principal">
+                            <option value="Top">Top</option><option value="Jungle">Jungle</option>
+                            <option value="Mid">Mid</option><option value="ADC">ADC</option><option value="Support">Support</option>
+                        </select>
+                        <label class="checkbox-label"><input type="checkbox" id="bountyTarget"> Objetivo de recompensa</label>
+                        <button class="btn-magenta" type="submit">Agregar participante</button>
+                    </form>
+                    <p id="playerMessage" class="form-message" role="status"></p>
+                </article>
+                <article class="panel admin-roster-panel">
+                    <div class="section-toolbar">
+                        <div><h2>Participantes</h2><p class="muted">Desactivar conserva su historial; se puede reactivar después.</p></div>
+                        <button id="refreshRosterBtn" class="btn-ghost" type="button">Actualizar</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Riot ID</th><th>Rol</th><th>Estado</th><th>Acción</th></tr></thead>
+                            <tbody id="rosterBody"><tr><td colspan="4" class="empty">Cargando participantes…</td></tr></tbody>
+                        </table>
+                    </div>
+                </article>
+                <article class="panel">
+                    <h2>Sincronización Riot</h2>
+                    <p class="muted">Actualiza rangos, LP e historial SoloQ de todos los participantes.</p>
+                    <button id="syncBtn" class="btn-sync" type="button">↻ Sincronizar ahora</button>
+                    <p id="syncMessage" class="form-message" role="status"></p>
+                </article>
+                <article class="panel">
+                    <h2>Sorteo semanal</h2>
+                    <p class="muted">El sorteo se publica una sola vez. No se puede repetir ni reemplazar desde este panel.</p>
+                    <div class="week-control">
+                        <label for="weekInput" class="sr-only">Semana del sorteo</label>
+                        <input type="number" id="weekInput" value="1" min="1" aria-label="Semana del sorteo">
+                        <button id="checkDrawBtn" class="btn-ghost" type="button">Consultar</button>
+                        <button id="generateDuoBtn" class="btn-magenta" type="button">Sortear y publicar</button>
+                    </div>
+                    <p id="drawMessage" class="form-message" role="status"></p>
+                </article>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

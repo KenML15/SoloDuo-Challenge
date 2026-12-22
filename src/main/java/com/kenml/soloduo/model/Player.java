@@ -3,6 +3,7 @@ package com.kenml.soloduo.model;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "players")
@@ -37,6 +38,11 @@ public class Player {
 
     // Control de rotación si son impares en DuoQ
     private boolean playedSoloLastWeek;
+
+    private LocalDateTime lastSyncedAt;
+
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean active = true;
 
     public Player() {
     }
@@ -76,6 +82,12 @@ public class Player {
 
     public boolean isPlayedSoloLastWeek() { return playedSoloLastWeek; }
     public void setPlayedSoloLastWeek(boolean playedSoloLastWeek) { this.playedSoloLastWeek = playedSoloLastWeek; }
+
+    public LocalDateTime getLastSyncedAt() { return lastSyncedAt; }
+    public void setLastSyncedAt(LocalDateTime lastSyncedAt) { this.lastSyncedAt = lastSyncedAt; }
+
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
 
     public int getInitialAbsoluteLp() {
         return toAbsoluteLp(initialTier, initialRank, initialLp);

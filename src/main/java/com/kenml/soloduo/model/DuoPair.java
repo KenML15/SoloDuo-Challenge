@@ -1,6 +1,7 @@
 package com.kenml.soloduo.model;
 
 import jakarta.persistence.*;
+import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "duo_pairs")
@@ -22,6 +23,13 @@ public class DuoPair {
 
     private int combinedLpGain;
 
+    @Column(length = 36)
+    private String drawId;
+
+    private Long drawSeed;
+    private OffsetDateTime drawnAt;
+    private String drawnBy;
+
     public DuoPair() {
     }
 
@@ -39,4 +47,16 @@ public class DuoPair {
 
     public int getCombinedLpGain() { return combinedLpGain; }
     public void setCombinedLpGain(int combinedLpGain) { this.combinedLpGain = combinedLpGain; }
+
+    public String getDrawId() { return drawId; }
+    public void setDrawId(String drawId) { this.drawId = drawId; }
+
+    public Long getDrawSeed() { return drawSeed; }
+    public void setDrawSeed(Long drawSeed) { this.drawSeed = drawSeed; }
+
+    public OffsetDateTime getDrawnAt() { return drawnAt; }
+    public void setDrawnAt(OffsetDateTime drawnAt) { this.drawnAt = drawnAt; }
+
+    public String getDrawnBy() { return drawnBy; }
+    public void setDrawnBy(String drawnBy) { this.drawnBy = drawnBy; }
 }

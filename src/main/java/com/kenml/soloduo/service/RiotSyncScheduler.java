@@ -24,7 +24,7 @@ public class RiotSyncScheduler {
 
     @Scheduled(fixedRate = 900000) // Cada 15 minutos
     public void syncAllPlayers() {
-        List<Player> players = playerRepository.findAll();
+        List<Player> players = playerRepository.findAllByActiveTrue();
         if (players.isEmpty()) return;
 
         log.info("Iniciando sincronización de LP para {} jugadores...", players.size());

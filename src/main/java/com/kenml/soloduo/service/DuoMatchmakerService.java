@@ -6,7 +6,12 @@ import com.kenml.soloduo.repository.DuoPairRepository;
 import com.kenml.soloduo.repository.PlayerRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.beans.factory.annotation.Value;
 
+import java.security.SecureRandom;
+import java.time.OffsetDateTime;
 import java.util.*;
 
 @Service
@@ -14,18 +19,33 @@ public class DuoMatchmakerService {
 
     private final PlayerRepository playerRepository;
     private final DuoPairRepository duoPairRepository;
+    private final SecureRandom secureRandom = new SecureRandom();
+    private final String adminName;
 
-    public DuoMatchmakerService(PlayerRepository playerRepository, DuoPairRepository duoPairRepository) {
+    public DuoMatchmakerService(PlayerRepository playerRepository,
+                                DuoPairRepository duoPairRepository,
+                                @Value("${admin.name:organizador}") String adminName) {
         this.playerRepository = playerRepository;
         this.duoPairRepository = duoPairRepository;
+        this.adminName = adminName;
     }
 
     @Transactional
     public List<DuoPair> generatePairsForWeek(int weekNumber) {
-        duoPairRepository.deleteByWeekNumber(weekNumber);
+        List<Player> activePlayers = playerRepository.findAllActiveForUpdate();
+        if (duoPairRepository.existsByWeekNumber(weekNumber)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El sorteo de esta semana ya está cerrado");
+        }
 
-        List<Player> players = new ArrayList<>(playerRepository.findAll());
-        Collections.shuffle(players);
+        List<Player> players = new ArrayList<>(activePlayers);
+        if (players.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "No hay participantes activos para sortear");
+        }
+        players.sort(Comparator.comparing(Player::getId));
+        long seed = secureRandom.nextLong();
+        Collections.shuffle(players, new Random(seed));
+        String drawId = UUID.randomUUID().toString();
+        OffsetDateTime drawnAt = OffsetDateTime.now();
 
         List<DuoPair> result = new ArrayList<>();
         Player soloPlayer = null;
@@ -44,7 +64,7 @@ public class DuoMatchmakerService {
         }
 
         // Resetea la bandera de solo a todos
-        for (Player p : playerRepository.findAll()) {
+        for (Player p : activePlayers) {
             p.setPlayedSoloLastWeek(false);
             playerRepository.save(p);
         }
@@ -73,6 +93,10 @@ public class DuoMatchmakerService {
             pair.setPlayer1(p1);
             pair.setPlayer2(partner);
             pair.setCombinedLpGain(p1.getNetLpGain() + (partner != null ? partner.getNetLpGain() : 0));
+            pair.setDrawId(drawId);
+            pair.setDrawSeed(seed);
+            pair.setDrawnAt(drawnAt);
+            pair.setDrawnBy(adminName);
             result.add(duoPairRepository.save(pair));
         }
 
@@ -86,6 +110,10 @@ public class DuoMatchmakerService {
             soloEntry.setPlayer1(soloPlayer);
             soloEntry.setPlayer2(null);
             soloEntry.setCombinedLpGain(soloPlayer.getNetLpGain());
+            soloEntry.setDrawId(drawId);
+            soloEntry.setDrawSeed(seed);
+            soloEntry.setDrawnAt(drawnAt);
+            soloEntry.setDrawnBy(adminName);
             result.add(duoPairRepository.save(soloEntry));
         }
 

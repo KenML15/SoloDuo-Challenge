@@ -10,4 +10,6 @@ public interface MatchRecordRepository extends JpaRepository<MatchRecord, Long> 
     List<MatchRecord> findByPlayerIdOrderByPlayedAtDesc(Long playerId);
     boolean existsByMatchId(String matchId);
     long countByPlayerIdAndPlayedAtBetween(Long playerId, LocalDateTime start, LocalDateTime end);
+    long countByPlayerIdAndQueueTypeAndCountsForPointsTrueAndPlayedAtBetween(
+            Long playerId, String queueType, LocalDateTime start, LocalDateTime end);
 }

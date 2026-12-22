@@ -4,27 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#090611">
+    <meta name="description" content="Clasificación, equipos y actividad del CACHI Solo/Dúo Challenge.">
     <title>CACHI Challenge</title>
-    <link rel="preconnect" href="https://cdn.jsdelivr.net">
     <link rel="stylesheet" href="css/styles.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script defer src="js/app.js"></script>
 </head>
 <body>
+    <div id="liveNotice" class="live-notice" role="status" aria-live="polite" hidden></div>
     <nav class="navbar">
-        <div class="nav-brand">
-            <img src="img/logo.jpg" alt="CACHI Logo" class="nav-logo">
-            <div class="brand-copy">
+        <a class="nav-brand" href="/" aria-label="CACHI Challenge, inicio">
+            <img src="img/logo.jpg" alt="" class="nav-logo">
+            <span class="brand-copy">
                 <span class="brand-title">CACHI</span>
                 <span class="brand-subtitle">CHALLENGE</span>
-            </div>
-        </div>
-        <div class="nav-links">
+            </span>
+        </a>
+        <div class="nav-links" aria-label="Secciones">
             <button class="nav-tab active" data-tab="soloq">Clasificación</button>
             <button class="nav-tab" data-tab="equipos">Equipos / DuoQ</button>
-            <button class="nav-tab" data-tab="grafica">Gráfica LP</button>
-            <button class="nav-tab" data-tab="admin">Gestión</button>
+            <button class="nav-tab" data-tab="historial">Historial</button>
+            <button class="nav-tab" data-tab="grafica">LP</button>
+            <button class="nav-tab" data-tab="reglas">Reglas</button>
         </div>
-        <button id="syncBtn" class="btn-sync" type="button"><span aria-hidden="true">↻</span> Sincronizar</button>
+        <a class="admin-link" href="/admin.html">Organizador <span aria-hidden="true">↗</span></a>
     </nav>
 
     <main class="container">
@@ -32,18 +34,21 @@
             <div>
                 <span class="eyebrow">TEMPORADA ACTUAL</span>
                 <h1 id="pageTitle">Clasificación Solo/Duo</h1>
+                <p id="statusNotice" class="status-notice">Consultando estado del reto…</p>
             </div>
             <div class="header-pill">
-                <span>PARTIDAS</span>
-                <strong>10</strong> sem <i></i> <strong>5</strong> máx/día
+                <span id="statusWeek">SEMANA —</span>
+                <strong id="headerGames">10 partidas</strong>
+                <i></i>
+                <span id="headerSync">Sin sincronización</span>
             </div>
         </header>
 
         <section id="tab-soloq" class="tab-content active">
             <div class="stats-grid">
-                <article class="stat-card"><span>Jugadores</span><strong id="statPlayers">0</strong></article>
-                <article class="stat-card"><span>Líder</span><strong id="statLeader">—</strong></article>
-                <article class="stat-card stat-accent"><span>Puntuación</span><strong id="statScore">0 pts</strong></article>
+                <article class="stat-card"><span>Participantes</span><strong id="statPlayers">0</strong></article>
+                <article class="stat-card"><span>Líder actual</span><strong id="statLeader">—</strong></article>
+                <article class="stat-card stat-accent"><span>LP netos del líder</span><strong id="statScore">0 LP</strong></article>
             </div>
             <div class="standings-card">
                 <div class="table-wrap">
@@ -53,70 +58,92 @@
                                 <th class="col-pos">#</th>
                                 <th>Jugador</th>
                                 <th>Rol</th>
-                                <th>Rango</th>
-                                <th>LP</th>
+                                <th>Rango actual</th>
+                                <th>LP netos</th>
                                 <th>Bonus</th>
-                                <th class="text-right">Score</th>
+                                <th>Partidas válidas</th>
+                                <th class="text-right">Puntos</th>
                             </tr>
                         </thead>
                         <tbody id="leaderboardBody">
-                            <tr><td colspan="7" class="empty">Cargando clasificación...</td></tr>
+                            <tr><td colspan="8" class="empty">Cargando clasificación...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <p class="data-caption" id="rankCaption">Puntuación basada en LP netos observados por Riot.</p>
+        </section>
+
+        <section id="tab-equipos" class="tab-content">
+            <div class="section-toolbar">
+                <div>
+                    <span class="eyebrow">PAREJAS DE LA SEMANA</span>
+                    <div class="week-picker">
+                        <label for="weekInput">Semana</label>
+                        <div class="week-control">
+                            <input type="number" id="weekInput" value="1" min="1" aria-label="Número de semana">
+                            <button id="loadDuoBtn" class="btn-ghost" type="button">Ver semana</button>
+                        </div>
+                    </div>
+                </div>
+                <span id="drawStatus" class="draw-status">Los sorteos publicados son definitivos.</span>
+            </div>
+            <div id="duoGrid" class="teams-grid">
+                <p class="empty">Cargando parejas...</p>
+            </div>
+        </section>
+
+        <section id="tab-historial" class="tab-content">
+            <div class="panel">
+                <div class="section-toolbar">
+                    <div>
+                        <h2>Historial de partidas</h2>
+                        <p class="muted">SoloQ importadas automáticamente desde Riot. Las primeras cinco por día cuentan para el mínimo semanal.</p>
+                    </div>
+                    <select id="matchFilter" aria-label="Filtrar por participante">
+                        <option value="">Todos los participantes</option>
+                    </select>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Fecha</th><th>Jugador</th><th>Campeón</th><th>Resultado</th><th>K / D / A</th><th>Participación</th></tr>
+                        </thead>
+                        <tbody id="matchHistoryBody">
+                            <tr><td colspan="6" class="empty">Cargando historial...</td></tr>
                         </tbody>
                     </table>
                 </div>
             </div>
         </section>
 
-        <section id="tab-equipos" class="tab-content">
-            <div class="section-toolbar">
-                <div class="week-picker">
-                    <label for="weekInput">Semana actual</label>
-                    <div class="week-control">
-                        <input type="number" id="weekInput" value="1" min="1" aria-label="Número de semana">
-                        <button id="loadDuoBtn" class="btn-ghost" type="button">Cargar</button>
-                    </div>
-                </div>
-                <button id="generateDuoBtn" class="btn-magenta" type="button"><span aria-hidden="true">✦</span> Sortear parejas</button>
-            </div>
-            <div id="duoGrid" class="teams-grid">
-                <p class="empty">Aún no hay parejas sorteadas para esta semana.</p>
-            </div>
-        </section>
-
         <section id="tab-grafica" class="tab-content">
             <div class="panel">
-                <h2>Evolución de LP por día</h2>
-                <p class="muted">Comparativa de LP totales ganados desde el Día 1.</p>
-                <div class="chart-box">
-                    <canvas id="lpChart"></canvas>
-                </div>
+                <h2>Evolución de LP netos</h2>
+                <p class="muted">Comparativa de LP observados desde la primera sincronización.</p>
+                <div class="chart-box"><canvas id="lpChart"></canvas></div>
             </div>
         </section>
 
-        <section id="tab-admin" class="tab-content">
-            <div class="panel">
-                <h2>Agregar jugador al reto</h2>
-                <p class="muted">Usa el Riot ID exacto para sincronizar con Riot API.</p>
-                <form id="playerForm" class="player-form">
-                    <input type="text" id="riotId" placeholder="Riot ID (ej: Nombre#LAN)" required autocomplete="off">
-                    <select id="mainRole" aria-label="Rol principal">
-                        <option value="Top">Top</option>
-                        <option value="Jungle">Jungle</option>
-                        <option value="Mid">Mid</option>
-                        <option value="ADC">ADC</option>
-                        <option value="Support">Support</option>
-                    </select>
-                    <label class="checkbox-label">
-                        <input type="checkbox" id="bountyTarget">
-                        Objetivo Recompensa (+20)
-                    </label>
-                    <button type="submit" class="btn-magenta">Agregar jugador</button>
-                </form>
-                <p id="formMessage" class="form-message" role="status"></p>
+        <section id="tab-reglas" class="tab-content">
+            <div class="stats-grid rules-summary">
+                <article class="stat-card"><span>Inicio</span><strong id="ruleStart">Por anunciar</strong></article>
+                <article class="stat-card"><span>Duración</span><strong id="ruleDuration">6 semanas</strong></article>
+                <article class="stat-card stat-accent"><span>Premio</span><strong id="rulePrize">Por definir</strong></article>
+            </div>
+            <div class="panel rules-panel">
+                <h2>Reglas del reto</h2>
+                <div class="rules-grid">
+                    <article><span class="rule-number">01</span><div><h3>Clasificación</h3><p>Se ordena por puntos: LP netos más bonus. Superar los LP netos del objetivo de recompensa otorga <strong id="bountyRule">20 puntos</strong>. En empate, gana quien tenga más LP netos; si continúa, decide el Riot ID alfabéticamente.</p></div></article>
+                    <article><span class="rule-number">02</span><div><h3>Actividad semanal</h3><p id="weeklyRule">Se requieren 10 partidas SoloQ válidas por semana. El mínimo se muestra como indicador de actividad y no altera los LP visibles.</p></div></article>
+                    <article><span class="rule-number">03</span><div><h3>Límite diario</h3><p id="dailyRule">Solo las primeras cinco partidas SoloQ de cada día cuentan para el mínimo semanal. Las posteriores quedan registradas como excedidas.</p></div></article>
+                    <article><span class="rule-number">04</span><div><h3>Parejas</h3><p>El organizador sortea parejas una sola vez por semana. El resultado publicado incluye fecha e identificador de auditoría y no se puede volver a sortear.</p></div></article>
+                    <article><span class="rule-number">05</span><div><h3>Datos y discrepancias</h3><p>El rango y los LP vienen de Riot; el historial puede tardar en actualizarse. Informa cualquier discrepancia al organizador.</p></div></article>
+                    <article><span class="rule-number">06</span><div><h3>Transparencia del límite</h3><p>Riot entrega el LP actual, no el LP ganado por cada partida. Por eso el límite diario afecta al conteo de partidas válidas, pero no puede restar LP de partidas individuales del total observado.</p></div></article>
+                </div>
+                <p id="dateRule" class="data-caption">Las fechas del reto las configura el organizador.</p>
             </div>
         </section>
     </main>
-
-    <script src="js/app.js"></script>
 </body>
 </html>

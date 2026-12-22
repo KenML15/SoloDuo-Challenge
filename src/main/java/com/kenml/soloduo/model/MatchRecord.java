@@ -11,8 +11,9 @@ public class MatchRecord {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(unique = true)
-    private String matchId; // Ej: LA1_123456789 (evita duplicados de Riot API)
+    private String matchId;
+
+    private String gameId;
 
     @ManyToOne
     @JoinColumn(name = "player_id", nullable = false)
@@ -39,6 +40,9 @@ public class MatchRecord {
 
     public String getMatchId() { return matchId; }
     public void setMatchId(String matchId) { this.matchId = matchId; }
+
+    public String getGameId() { return gameId; }
+    public void setGameId(String gameId) { this.gameId = gameId; }
 
     public Player getPlayer() { return player; }
     public void setPlayer(Player player) { this.player = player; }
