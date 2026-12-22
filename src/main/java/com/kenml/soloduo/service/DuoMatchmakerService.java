@@ -48,18 +48,18 @@ public class DuoMatchmakerService {
         OffsetDateTime drawnAt = OffsetDateTime.now();
 
         List<DuoPair> result = new ArrayList<>();
-        Player soloPlayer = null;
+        List<Player> soloPlayers = new ArrayList<>();
 
         // Si son impares, prioriza a alguien que NO haya jugado solo la semana pasada
         if (players.size() % 2 != 0) {
             for (int i = 0; i < players.size(); i++) {
                 if (!players.get(i).isPlayedSoloLastWeek()) {
-                    soloPlayer = players.remove(i);
+                    soloPlayers.add(players.remove(i));
                     break;
                 }
             }
-            if (soloPlayer == null) {
-                soloPlayer = players.remove(0);
+            if (soloPlayers.isEmpty()) {
+                soloPlayers.add(players.remove(0));
             }
         }
 
@@ -82,29 +82,28 @@ public class DuoMatchmakerService {
                 }
             }
 
-            // Si no hubo pareja estrictamente compatible, toma la más cercana en rango
-            if (partner == null && !remaining.isEmpty()) {
-                remaining.sort(Comparator.comparingInt(p -> Math.abs(p.getCurrentAbsoluteLp() - p1.getCurrentAbsoluteLp())));
-                partner = remaining.remove(0);
+            if (partner == null) {
+                soloPlayers.add(p1);
+            } else {
+                DuoPair pair = new DuoPair();
+                pair.setWeekNumber(weekNumber);
+                pair.setPlayer1(p1);
+                pair.setPlayer2(partner);
+                pair.setCombinedLpGain(p1.getNetLpGain() + partner.getNetLpGain());
+                pair.setDrawId(drawId);
+                pair.setDrawSeed(seed);
+                pair.setDrawnAt(drawnAt);
+                pair.setDrawnBy(adminName);
+                result.add(duoPairRepository.save(pair));
             }
-
-            DuoPair pair = new DuoPair();
-            pair.setWeekNumber(weekNumber);
-            pair.setPlayer1(p1);
-            pair.setPlayer2(partner);
-            pair.setCombinedLpGain(p1.getNetLpGain() + (partner != null ? partner.getNetLpGain() : 0));
-            pair.setDrawId(drawId);
-            pair.setDrawSeed(seed);
-            pair.setDrawnAt(drawnAt);
-            pair.setDrawnBy(adminName);
-            result.add(duoPairRepository.save(pair));
+        }
+        if (!remaining.isEmpty()) {
+            soloPlayers.add(remaining.remove(0));
         }
 
-        // Guarda al jugador impar si hubo
-        if (soloPlayer != null) {
+        for (Player soloPlayer : soloPlayers) {
             soloPlayer.setPlayedSoloLastWeek(true);
             playerRepository.save(soloPlayer);
-
             DuoPair soloEntry = new DuoPair();
             soloEntry.setWeekNumber(weekNumber);
             soloEntry.setPlayer1(soloPlayer);
@@ -121,6 +120,7 @@ public class DuoMatchmakerService {
     }
 
     private boolean canDuo(Player a, Player b) {
+        if (a.getCurrentTier() == null || b.getCurrentTier() == null) return false;
         int tierA = tierIndex(a.getCurrentTier());
         int tierB = tierIndex(b.getCurrentTier());
         // Regla general: Bronce (1) no puede con Oro (3), Plata (2) puede con ambos (diferencia <= 1)
@@ -128,7 +128,6 @@ public class DuoMatchmakerService {
     }
 
     private int tierIndex(String tier) {
-        if (tier == null) return 2; // Asume Plata por defecto si aún no hay rango
         return switch (tier.toUpperCase()) {
             case "IRON" -> 0;
             case "BRONZE" -> 1;

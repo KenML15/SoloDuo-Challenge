@@ -136,7 +136,9 @@ document.getElementById('syncBtn').addEventListener('click', async (event) => {
             ? 'El token expiró. Vuelve a iniciar sesión.'
             : 'No se pudo completar la sincronización.');
         const result = await response.json();
-        message.textContent = `Sincronización completada: ${result.syncedPlayers} participantes procesados.`;
+        message.textContent = result.failedPlayers
+            ? `Sincronización parcial: ${result.syncedPlayers} correctos. Fallaron: ${result.failedPlayers}.`
+            : `Sincronización completada: ${result.syncedPlayers} participantes procesados.`;
     } catch (error) {
         message.textContent = error.message;
     } finally {

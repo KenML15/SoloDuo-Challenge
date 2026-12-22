@@ -11,6 +11,8 @@ import com.kenml.soloduo.service.DuoMatchmakerService;
 import com.kenml.soloduo.service.RiotApiService;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.beans.factory.annotation.Value;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -23,6 +25,7 @@ import java.util.*;
 @RequestMapping("/api/challenge")
 public class ChallengeController {
 
+    private static final Logger log = LoggerFactory.getLogger(ChallengeController.class);
     private final PlayerRepository playerRepository;
     private final DailyLpSnapshotRepository snapshotRepository;
     private final DuoPairRepository duoPairRepository;
@@ -76,16 +79,22 @@ public class ChallengeController {
         Optional<Player> bountyTargetOpt = players.stream()
                 .filter(Player::isBountyTarget)
                 .findFirst();
-        int bountyTargetLpGain = bountyTargetOpt.map(Player::getNetLpGain).orElse(Integer.MAX_VALUE);
         WeekWindow week = currentWeek();
+        int bountyTargetLpGain = bountyTargetOpt
+                .map(player -> weeklyLpGain(player, week))
+                .orElse(Integer.MAX_VALUE);
 
         List<LeaderboardEntry> board = new ArrayList<>();
         for (Player p : players) {
-            int netLp = p.getNetLpGain();
+            int netLp = weeklyLpGain(p, week);
             int bountyBonus = (!p.isBountyTarget() && bountyTargetOpt.isPresent() && netLp > bountyTargetLpGain)
                     ? bountyBonusPoints : 0;
-            long weeklyGames = matchRecordRepository.countByPlayerIdAndQueueTypeAndCountsForPointsTrueAndPlayedAtBetween(
-                    p.getId(), "SOLO", week.start().atStartOfDay(), week.end().atStartOfDay().minusNanos(1));
+            List<com.kenml.soloduo.model.MatchRecord> weeklyMatches =
+                    matchRecordRepository.findByPlayerIdAndQueueTypeAndCountsForPointsTrueAndPlayedAtBetweenOrderByPlayedAtAsc(
+                            p.getId(), "SOLO", week.start().atStartOfDay(), week.end().atStartOfDay().minusNanos(1));
+            long weeklyGames = weeklyMatches.size();
+            int streakBonus = weeklyStreakBonus(weeklyMatches);
+            int missionBonus = weeklyGames >= minimumWeeklyGames ? 15 : 0;
 
             board.add(new LeaderboardEntry(
                     p.getId(),
@@ -97,7 +106,9 @@ public class ChallengeController {
                     netLp,
                     p.isBountyTarget(),
                     bountyBonus,
-                    netLp + bountyBonus,
+                    streakBonus,
+                    missionBonus,
+                    netLp + bountyBonus + streakBonus + missionBonus,
                     weeklyGames,
                     weeklyGames >= minimumWeeklyGames
             ));
@@ -111,7 +122,12 @@ public class ChallengeController {
 
     @GetMapping("/lp-history")
     public List<LpHistoryEntry> getLpHistory() {
+        LocalDate startDate = configuredStartDate();
+        if (startDate == null) return List.of();
+        LocalDate endDate = startDate.plusWeeks(durationWeeks);
         return snapshotRepository.findAllByOrderBySnapshotDateAsc().stream()
+                .filter(snapshot -> !snapshot.getSnapshotDate().isBefore(startDate)
+                        && snapshot.getSnapshotDate().isBefore(endDate))
                 .map(snapshot -> new LpHistoryEntry(
                         snapshot.getSnapshotDate(),
                         snapshot.getPlayer().getRiotId(),
@@ -131,8 +147,9 @@ public class ChallengeController {
                         pair.getWeekNumber(),
                         publicPlayer(pair.getPlayer1()),
                         pair.getPlayer2() == null ? null : publicPlayer(pair.getPlayer2()),
-                        pair.getPlayer1().getNetLpGain()
-                                + (pair.getPlayer2() == null ? 0 : pair.getPlayer2().getNetLpGain()),
+                        weeklyLpGain(pair.getPlayer1(), weekWindow(week))
+                                + (pair.getPlayer2() == null ? 0
+                                : weeklyLpGain(pair.getPlayer2(), weekWindow(week))),
                         pair.getDrawId(),
                         pair.getDrawSeed(),
                         pair.getDrawnAt(),
@@ -156,10 +173,19 @@ public class ChallengeController {
             @RequestHeader(value = "Authorization", required = false) String authorization) {
         adminAuthorizationService.requireAdmin(authorization);
         List<Player> players = playerRepository.findAllByActiveTrue();
+        List<String> failedPlayers = new ArrayList<>();
         for (Player p : players) {
-            riotApiService.syncPlayerRank(p);
+            try {
+                riotApiService.syncPlayerRank(p);
+            } catch (Exception exception) {
+                log.warn("No se pudo sincronizar a {}: {}", p.getRiotId(), exception.getMessage());
+                failedPlayers.add(p.getRiotId());
+            }
         }
-        return Map.of("status", "ok", "syncedPlayers", String.valueOf(players.size()));
+        return Map.of(
+                "status", failedPlayers.isEmpty() ? "ok" : "partial",
+                "syncedPlayers", String.valueOf(players.size() - failedPlayers.size()),
+                "failedPlayers", String.join(", ", failedPlayers));
     }
 
     @GetMapping("/status")
@@ -189,7 +215,9 @@ public class ChallengeController {
                 maximumDailyGames,
                 challengePrize,
                 endDate != null && !today.isBefore(endDate),
-                challengeZone.getId()
+                challengeZone.getId(),
+                startDate == null ? null : startDate.atStartOfDay(challengeZone).toOffsetDateTime(),
+                endDate == null ? null : endDate.atStartOfDay(challengeZone).toOffsetDateTime()
         );
     }
 
@@ -210,9 +238,66 @@ public class ChallengeController {
         if (today.isBefore(startDate)) {
             return new WeekWindow(1, startDate, startDate.plusWeeks(1));
         }
+        LocalDate challengeEnd = startDate.plusWeeks(durationWeeks);
+        if (!today.isBefore(challengeEnd)) {
+            LocalDate finalWeekStart = startDate.plusWeeks(durationWeeks - 1L);
+            return new WeekWindow(durationWeeks, finalWeekStart, challengeEnd);
+        }
         long weekNumber = java.time.temporal.ChronoUnit.DAYS.between(startDate, today) / 7 + 1;
         LocalDate weekStart = startDate.plusWeeks(weekNumber - 1);
         return new WeekWindow((int) weekNumber, weekStart, weekStart.plusWeeks(1));
+    }
+
+    private WeekWindow weekWindow(int weekNumber) {
+        LocalDate startDate = configuredStartDate();
+        if (startDate == null) {
+            LocalDate weekStart = LocalDate.now(challengeZone).with(DayOfWeek.MONDAY)
+                    .plusWeeks(weekNumber - 1L);
+            return new WeekWindow(weekNumber, weekStart, weekStart.plusWeeks(1));
+        }
+        LocalDate weekStart = startDate.plusWeeks(weekNumber - 1L);
+        LocalDate challengeEnd = startDate.plusWeeks(durationWeeks);
+        return new WeekWindow(weekNumber, weekStart, weekStart.plusWeeks(1).isAfter(challengeEnd)
+                ? challengeEnd : weekStart.plusWeeks(1));
+    }
+
+    private int weeklyLpGain(Player player, WeekWindow week) {
+        LocalDate challengeStart = configuredStartDate();
+        if (challengeStart == null || player.getInitialTier() == null || week.start().isBefore(challengeStart)) {
+            return 0;
+        }
+        LocalDate challengeEnd = challengeStart.plusWeeks(durationWeeks);
+        if (!week.start().isBefore(challengeEnd)) return 0;
+
+        List<com.kenml.soloduo.model.DailyLpSnapshot> snapshots =
+                snapshotRepository.findByPlayerIdOrderBySnapshotDateAsc(player.getId());
+        int currentValue = Integer.MIN_VALUE;
+        int previousValue = 0;
+        LocalDate lastDate = week.end().minusDays(1);
+        for (com.kenml.soloduo.model.DailyLpSnapshot snapshot : snapshots) {
+            LocalDate date = snapshot.getSnapshotDate();
+            if (date.isBefore(challengeStart)) continue;
+            if (!date.isBefore(week.start()) && !date.isAfter(lastDate)) {
+                currentValue = snapshot.getNetLpGain();
+            } else if (date.isBefore(week.start())) {
+                previousValue = snapshot.getNetLpGain();
+            }
+        }
+        return currentValue == Integer.MIN_VALUE ? 0 : currentValue - previousValue;
+    }
+
+    private int weeklyStreakBonus(List<com.kenml.soloduo.model.MatchRecord> matches) {
+        int winStreak = 0;
+        int bonus = 0;
+        for (com.kenml.soloduo.model.MatchRecord match : matches) {
+            if (match.isVictory()) {
+                winStreak++;
+                if (winStreak % 3 == 0) bonus += 5;
+            } else {
+                winStreak = 0;
+            }
+        }
+        return bonus;
     }
 
     private LocalDate configuredStartDate() {
@@ -263,7 +348,9 @@ public class ChallengeController {
             int maximumDailyGames,
             String prize,
             boolean finished,
-            String timeZone
+            String timeZone,
+            OffsetDateTime startsAt,
+            OffsetDateTime endsAt
     ) {}
 
     public record LeaderboardEntry(
@@ -276,6 +363,8 @@ public class ChallengeController {
             int netLpGain,
             boolean bountyTarget,
             int bountyBonus,
+            int streakBonus,
+            int missionBonus,
             int totalScore,
             long weeklyGames,
             boolean meetsWeeklyMinimum

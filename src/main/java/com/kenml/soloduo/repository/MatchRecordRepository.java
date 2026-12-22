@@ -8,6 +8,8 @@ import java.util.List;
 public interface MatchRecordRepository extends JpaRepository<MatchRecord, Long> {
     List<MatchRecord> findAllByOrderByPlayedAtDesc();
     List<MatchRecord> findByPlayerIdOrderByPlayedAtDesc(Long playerId);
+    List<MatchRecord> findByPlayerIdAndQueueTypeAndCountsForPointsTrueAndPlayedAtBetweenOrderByPlayedAtAsc(
+            Long playerId, String queueType, LocalDateTime start, LocalDateTime end);
     boolean existsByMatchId(String matchId);
     long countByPlayerIdAndPlayedAtBetween(Long playerId, LocalDateTime start, LocalDateTime end);
     long countByPlayerIdAndQueueTypeAndCountsForPointsTrueAndPlayedAtBetween(

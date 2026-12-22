@@ -29,6 +29,8 @@ public class RiotApiService {
     private final MatchRecordRepository matchRepository;
     private final ZoneId challengeZone;
     private final int maximumDailyGames;
+    private final LocalDate challengeStartDate;
+    private final int challengeDurationWeeks;
 
     @Value("${riot.api.key}")
     private String apiKey;
@@ -43,13 +45,17 @@ public class RiotApiService {
                           DailyLpSnapshotRepository snapshotRepository,
                           MatchRecordRepository matchRepository,
                           @Value("${challenge.time-zone:America/Mexico_City}") String challengeTimeZone,
-                          @Value("${challenge.maximum-daily-games:5}") int maximumDailyGames) {
+                          @Value("${challenge.maximum-daily-games:5}") int maximumDailyGames,
+                          @Value("${challenge.start-date:}") String challengeStartDate,
+                          @Value("${challenge.duration-weeks:6}") int challengeDurationWeeks) {
         this.restClient = RestClient.create();
         this.playerRepository = playerRepository;
         this.snapshotRepository = snapshotRepository;
         this.matchRepository = matchRepository;
         this.challengeZone = ZoneId.of(challengeTimeZone);
         this.maximumDailyGames = maximumDailyGames;
+        this.challengeStartDate = challengeStartDate.isBlank() ? null : LocalDate.parse(challengeStartDate);
+        this.challengeDurationWeeks = challengeDurationWeeks;
     }
 
     public String fetchPuuid(String riotId) {
@@ -71,6 +77,11 @@ public class RiotApiService {
     }
 
     public void syncPlayerRank(Player player) {
+        LocalDate today = LocalDate.now(challengeZone);
+        if (challengeStartDate != null
+                && !today.isBefore(challengeStartDate.plusWeeks(challengeDurationWeeks))) {
+            return;
+        }
         if (player.getPuuid() == null || player.getPuuid().isBlank()) {
             String puuid = fetchPuuid(player.getRiotId());
             if (puuid == null) return;
@@ -95,22 +106,30 @@ public class RiotApiService {
             player.setCurrentLp(entry.path("leaguePoints").asInt());
             player.setLastSyncedAt(LocalDateTime.now(challengeZone));
 
-            if (player.getInitialTier() == null) {
+            boolean challengeActive = isChallengeActive(today);
+            if (challengeActive && !challengeStartDate.equals(player.getChallengeBaselineDate())) {
                 player.setInitialTier(player.getCurrentTier());
                 player.setInitialRank(player.getCurrentRank());
                 player.setInitialLp(player.getCurrentLp());
+                player.setChallengeBaselineDate(challengeStartDate);
             }
             playerRepository.save(player);
-            saveDailySnapshot(player);
-            syncRecentSoloQueueMatches(player);
+            if (challengeActive) {
+                saveDailySnapshot(player);
+                syncRecentSoloQueueMatches(player);
+            }
             break;
         }
     }
 
     private void syncRecentSoloQueueMatches(Player player) {
-        long startTime = Instant.now().minus(14, ChronoUnit.DAYS).getEpochSecond();
+        Instant recentHistoryStart = Instant.now().minus(14, ChronoUnit.DAYS);
+        long startTime = challengeStartDate == null
+                ? recentHistoryStart.getEpochSecond()
+                : Math.max(recentHistoryStart.getEpochSecond(),
+                        challengeStartDate.atStartOfDay(challengeZone).toEpochSecond());
         String idsUrl = String.format(
-                "https://%s.api.riotgames.com/lol/match/v5/matches/by-puuid/%s/ids?startTime=%d&count=100",
+                "https://%s.api.riotgames.com/lol/match/v5/matches/by-puuid/%s/ids?startTime=%d&count=100&queue=420",
                 regional, player.getPuuid(), startTime);
         JsonNode ids = restClient.get()
                 .uri(idsUrl)
@@ -152,6 +171,7 @@ public class RiotApiService {
         LocalDateTime playedAt = LocalDateTime.ofInstant(
                 Instant.ofEpochMilli(info.path("gameCreation").asLong()), challengeZone);
         LocalDate gameDate = playedAt.toLocalDate();
+        if (!isChallengeActive(gameDate)) return;
         LocalDateTime dayStart = gameDate.atStartOfDay();
         LocalDateTime dayEnd = gameDate.plusDays(1).atStartOfDay().minusNanos(1);
         long countedToday = matchRepository
@@ -169,6 +189,7 @@ public class RiotApiService {
         record.setKills(participant.path("kills").asInt());
         record.setDeaths(participant.path("deaths").asInt());
         record.setAssists(participant.path("assists").asInt());
+        record.setPentaKills(participant.path("pentaKills").asInt());
         record.setPlayedAt(playedAt);
         record.setCountsForPoints(countedToday < maximumDailyGames);
         matchRepository.save(record);
@@ -187,5 +208,11 @@ public class RiotApiService {
 
         snapshot.setNetLpGain(player.getNetLpGain());
         snapshotRepository.save(snapshot);
+    }
+
+    private boolean isChallengeActive(LocalDate date) {
+        return challengeStartDate != null
+                && !date.isBefore(challengeStartDate)
+                && date.isBefore(challengeStartDate.plusWeeks(challengeDurationWeeks));
     }
 }

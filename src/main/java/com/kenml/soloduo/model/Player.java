@@ -3,6 +3,7 @@ package com.kenml.soloduo.model;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -27,6 +28,7 @@ public class Player {
     private String initialTier; // IRON, BRONZE, SILVER, GOLD, PLATINUM, EMERALD, DIAMOND, MASTER...
     private String initialRank; // IV, III, II, I
     private int initialLp;
+    private LocalDate challengeBaselineDate;
 
     // Estado actual (actualizado por la API de Riot)
     private String currentTier;
@@ -67,6 +69,9 @@ public class Player {
 
     public int getInitialLp() { return initialLp; }
     public void setInitialLp(int initialLp) { this.initialLp = initialLp; }
+
+    public LocalDate getChallengeBaselineDate() { return challengeBaselineDate; }
+    public void setChallengeBaselineDate(LocalDate challengeBaselineDate) { this.challengeBaselineDate = challengeBaselineDate; }
 
     public String getCurrentTier() { return currentTier; }
     public void setCurrentTier(String currentTier) { this.currentTier = currentTier; }

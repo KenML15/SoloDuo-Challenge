@@ -5,6 +5,7 @@ let challengeRules = { minimumWeeklyGames: 10, maximumDailyGames: 5 };
 let lastBoardSignature = null;
 const drawSignatures = new Map();
 let noticeTimer;
+let countdownTimer;
 
 function showLiveNotice(message) {
     const notice = document.getElementById('liveNotice');
@@ -33,6 +34,7 @@ const tabTitles = {
     soloq: 'Clasificación Solo/Duo',
     equipos: 'Equipos / Parejas DuoQ',
     historial: 'Historial de partidas',
+    perfiles: 'Perfiles de participantes',
     grafica: 'Evolución de LP',
     reglas: 'Reglas del reto'
 };
@@ -47,6 +49,7 @@ document.querySelectorAll('.nav-tab').forEach(button => {
         document.getElementById('pageTitle').textContent = tabTitles[target];
         if (target === 'grafica') loadLpChart();
         if (target === 'historial') loadMatchHistory();
+        if (target === 'perfiles') loadProfile();
     });
 });
 
@@ -55,6 +58,7 @@ async function loadStatus() {
     try {
         const status = await getJson(`${API}/challenge/status`);
         challengeRules = status;
+        updateCountdown(status);
         document.getElementById('statusWeek').textContent = status.currentWeek
             ? `SEMANA ${status.currentWeek}`
             : 'SEMANA ACTUAL';
@@ -68,12 +72,12 @@ async function loadStatus() {
         document.getElementById('rulePrize').textContent = status.prize || 'Por definir';
         document.getElementById('bountyRule').textContent = `${status.bountyBonusPoints} puntos`;
         document.getElementById('weeklyRule').textContent =
-            `Se requieren ${status.minimumWeeklyGames} partidas SoloQ válidas por semana. El mínimo se muestra como indicador de actividad y no altera los LP visibles.`;
+            `Completar ${status.minimumWeeklyGames} partidas SoloQ válidas por semana otorga 15 puntos de misión.`;
         document.getElementById('dailyRule').textContent =
             `Solo las primeras ${status.maximumDailyGames} partidas SoloQ de cada día cuentan para el mínimo semanal. Las posteriores quedan registradas como excedidas. Zona horaria: ${status.timeZone}.`;
         document.getElementById('dateRule').textContent = status.startDateConfigured
             ? `Semana ${status.currentWeek || 1}: ${status.weekStart} – ${status.weekEnd}. Periodo: ${status.startDate} – ${status.endDate}.`
-            : 'La fecha de inicio aún no está configurada por el organizador; la actividad se calcula por semana calendario.';
+            : 'La fecha de inicio aún no está configurada por el organizador; no se importan partidas ni se calculan puntos.';
 
         notice.classList.toggle('warning', !status.startDateConfigured || status.finished);
         notice.textContent = status.finished
@@ -87,12 +91,43 @@ async function loadStatus() {
     }
 }
 
+function updateCountdown(status) {
+    clearInterval(countdownTimer);
+    const output = document.getElementById('countdown');
+    const startsAt = status.startsAt ? Date.parse(status.startsAt) : NaN;
+    const endsAt = status.endsAt ? Date.parse(status.endsAt) : NaN;
+    if (!Number.isFinite(startsAt)) {
+        output.textContent = 'Cuenta regresiva disponible cuando se anuncie el inicio.';
+        return;
+    }
+
+    const render = () => {
+        const now = Date.now();
+        if (status.finished || now >= endsAt) {
+            output.textContent = 'El reto ha terminado.';
+            clearInterval(countdownTimer);
+            return;
+        }
+        const target = now < startsAt ? startsAt : endsAt;
+        const seconds = Math.max(0, Math.floor((target - now) / 1000));
+        const days = Math.floor(seconds / 86400);
+        const hours = Math.floor((seconds % 86400) / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        const remainder = seconds % 60;
+        const prefix = now < startsAt ? 'Empieza en' : 'Termina en';
+        output.textContent = `${prefix} ${days}d ${hours}h ${minutes}m ${remainder}s`;
+    };
+    render();
+    countdownTimer = setInterval(render, 1000);
+}
+
 async function loadLeaderboard() {
     const tbody = document.getElementById('leaderboardBody');
-    tbody.innerHTML = '<tr><td colspan="8" class="table-loading">Cargando clasificación...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" class="table-loading">Cargando clasificación...</td></tr>';
     try {
         const rows = await getJson(`${API}/challenge/leaderboard`);
-        const boardSignature = JSON.stringify(rows.map(row => [row.id, row.totalScore, row.weeklyGames]));
+        const boardSignature = JSON.stringify(rows.map(row =>
+            [row.id, row.totalScore, row.weeklyGames, row.streakBonus, row.missionBonus, row.bountyBonus]));
         if (lastBoardSignature !== null && boardSignature !== lastBoardSignature) {
             showLiveNotice('La clasificación o la actividad semanal se ha actualizado.');
         }
@@ -100,9 +135,14 @@ async function loadLeaderboard() {
         document.getElementById('statPlayers').textContent = rows.length;
         document.getElementById('statLeader').textContent = rows[0]?.riotId ?? '—';
         document.getElementById('statScore').textContent = rows.length ? `${rows[0].netLpGain} LP` : '0 LP';
+        const profileFilter = document.getElementById('profileFilter');
+        const selectedProfileId = profileFilter.value;
+        profileFilter.innerHTML = '<option value="">Selecciona un participante</option>' +
+            rows.map(player => `<option value="${player.id}">${escapeHtml(player.riotId)}</option>`).join('');
+        if (rows.some(player => String(player.id) === selectedProfileId)) profileFilter.value = selectedProfileId;
 
         if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="8" class="empty">Aún no hay participantes registrados.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="10" class="empty">Aún no hay participantes registrados.</td></tr>';
             return;
         }
 
@@ -124,25 +164,26 @@ async function loadLeaderboard() {
             return `
                 <tr>
                     <td class="col-pos"><span class="pos-badge ${positionClass}">${position}</span></td>
-                    <td><div class="player-cell"><span class="player-avatar">${initials}</span><div><button class="player-history-link" type="button" data-history-player="${escapeHtml(player.riotId)}">${escapeHtml(player.riotId)}</button>${bounty}</div></div></td>
+                    <td><div class="player-cell"><span class="player-avatar">${initials}</span><div><button class="player-history-link" type="button" data-profile-player="${player.id}">${escapeHtml(player.riotId)}</button>${bounty}</div></div></td>
                     <td><span class="role-chip">${escapeHtml(player.mainRole || '-').toUpperCase()}</span></td>
                     <td>${tier}</td>
                     <td class="${lpClass}">${lpValue} LP</td>
                     <td>${bonus}</td>
+                    <td>${player.missionBonus ? '<span class="lp-pos">+15 pts</span>' : '<span class="muted">Pendiente</span>'}</td>
+                    <td>${player.streakBonus ? `<span class="lp-pos">+${player.streakBonus} pts</span>` : '<span class="muted">—</span>'}</td>
                     <td><div class="weekly-progress ${progressClass}"><span>${player.weeklyGames}/${challengeRules.minimumWeeklyGames} partidas</span><div class="progress-track"><i style="width:${progress}%"></i></div><span class="weekly-status">${progressLabel}</span></div></td>
                     <td class="text-right score-cell">${player.totalScore} pts</td>
                 </tr>`;
         }).join('');
 
-        tbody.querySelectorAll('[data-history-player]').forEach(button => {
+        tbody.querySelectorAll('[data-profile-player]').forEach(button => {
             button.addEventListener('click', () => {
-                document.getElementById('matchFilter').value = button.dataset.historyPlayer;
-                document.querySelector('[data-tab="historial"]').click();
-                loadMatchHistory();
+                document.getElementById('profileFilter').value = button.dataset.profilePlayer;
+                document.querySelector('[data-tab="perfiles"]').click();
             });
         });
     } catch {
-        tbody.innerHTML = '<tr><td colspan="8" class="empty">No se pudo cargar la clasificación.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" class="empty">No se pudo cargar la clasificación.</td></tr>';
     }
 }
 
@@ -183,7 +224,7 @@ async function loadDuoPairs() {
                         <div class="member-row"><span class="member-name">${escapeHtml(player1?.riotId || '—')}</span><span class="member-role">${escapeHtml(player1?.mainRole || '-').toUpperCase()}</span></div>
                         <div class="member-row"><span class="member-name">${player2 ? escapeHtml(player2.riotId) : 'Juega solo (rotación)'}</span><span class="member-role">${player2?.mainRole ? escapeHtml(player2.mainRole).toUpperCase() : 'SOLO'}</span></div>
                     </div>
-                    <div class="team-footer"><span>LP combinados actuales</span><strong class="${lpClass}">${lpText} LP</strong></div>
+                    <div class="team-footer"><span>LP combinados esta semana</span><strong class="${lpClass}">${lpText} LP</strong></div>
                     <div class="draw-audit">ID de sorteo: ${escapeHtml(pair.drawId || 'histórico')}<br>Semilla pública: ${escapeHtml(pair.drawSeed ?? 'no disponible')} · ${escapeHtml(pair.drawnBy || 'organizador')}</div>
                 </article>`;
         }).join('');
@@ -225,6 +266,61 @@ async function loadMatchHistory() {
         renderMatchHistory();
     } catch {
         body.innerHTML = '<tr><td colspan="6" class="empty">No se pudo cargar el historial de partidas.</td></tr>';
+    }
+}
+
+async function loadProfile() {
+    const playerId = document.getElementById('profileFilter').value;
+    const content = document.getElementById('profileContent');
+    if (!playerId) {
+        content.innerHTML = '<p class="empty">Selecciona un participante en la clasificación.</p>';
+        return;
+    }
+    content.innerHTML = '<p class="empty">Cargando perfil...</p>';
+    try {
+        const profile = await getJson(`${API}/players/${encodeURIComponent(playerId)}/profile`);
+        const achievements = profile.achievements.length
+            ? profile.achievements.map(achievement => `
+                <article class="achievement-card">
+                    <strong>${escapeHtml(achievement.title)}</strong>
+                    <span>${escapeHtml(achievement.description)}</span>
+                </article>`).join('')
+            : '<p class="empty">Todavía no hay logros desbloqueados.</p>';
+        const champions = profile.champions.length
+            ? profile.champions.map(champion => `
+                <tr><td>${escapeHtml(champion.champion)}</td><td>${champion.games}</td>
+                    <td>${champion.wins}</td><td>${champion.winRate}%</td></tr>`).join('')
+            : '<tr><td colspan="4" class="empty">Sin partidas registradas.</td></tr>';
+        const recentMatches = profile.recentMatches.length
+            ? profile.recentMatches.map(match => `
+                <tr>
+                    <td>${escapeHtml(String(match.playedAt || '').replace('T', ' '))}</td>
+                    <td>${escapeHtml(match.champion || '—')}</td>
+                    <td class="${match.victory ? 'result-win' : 'result-loss'}">${match.victory ? 'Victoria' : 'Derrota'}</td>
+                    <td>${match.kills}/${match.deaths}/${match.assists}</td>
+                </tr>`).join('')
+            : '<tr><td colspan="4" class="empty">Aún no hay partidas del reto.</td></tr>';
+        content.innerHTML = `
+            <div class="profile-heading">
+                <div><span class="eyebrow">${escapeHtml(profile.mainRole || 'PARTICIPANTE')}</span>
+                    <h2>${escapeHtml(profile.riotId)}</h2>
+                    <p class="muted">${escapeHtml(profile.tier || 'Sin rango')} ${escapeHtml(profile.rank || '')} · ${profile.currentLp} LP</p></div>
+                <div class="profile-metrics">
+                    <span><strong>${profile.matches}</strong> partidas</span>
+                    <span><strong>${profile.wins}–${profile.losses}</strong> victorias/derrotas</span>
+                    <span><strong>${Number(profile.kda).toFixed(2)}</strong> KDA</span>
+                    <span><strong>${profile.bestWinStreak}</strong> mejor racha</span>
+                </div>
+            </div>
+            <h3>Logros</h3><div class="achievements-grid">${achievements}</div>
+            <h3>Campeones más usados</h3>
+            <div class="table-wrap"><table><thead><tr><th>Campeón</th><th>Partidas</th><th>Victorias</th><th>Win rate</th></tr></thead>
+                <tbody>${champions}</tbody></table></div>
+            <h3>Últimas partidas</h3>
+            <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Campeón</th><th>Resultado</th><th>K / D / A</th></tr></thead>
+                <tbody>${recentMatches}</tbody></table></div>`;
+    } catch {
+        content.innerHTML = '<p class="empty">No se pudo cargar el perfil.</p>';
     }
 }
 
@@ -336,6 +432,7 @@ window.addEventListener('resize', () => {
 document.getElementById('loadDuoBtn').addEventListener('click', loadDuoPairs);
 document.getElementById('weekInput').addEventListener('change', loadDuoPairs);
 document.getElementById('matchFilter').addEventListener('change', renderMatchHistory);
+document.getElementById('profileFilter').addEventListener('change', loadProfile);
 
 async function refreshPublicData() {
     await loadStatus();

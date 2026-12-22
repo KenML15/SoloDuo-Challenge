@@ -23,13 +23,24 @@ Configure the challenge before launch:
 | `CHALLENGE_PRIZE` | Prize text displayed on the public rules page | `Por definir` |
 | `CHALLENGE_TIME_ZONE` | Time zone used for week and daily game boundaries | `America/Mexico_City` |
 
-Add all participants and synchronize once before the competition starts. That first
-successful sync establishes each participant's initial LP baseline. Riot exposes
-current LP rather than LP gained for each individual match, so the daily game cap
-can be enforced for valid-game counts but cannot be used to subtract LP from
-individual over-limit matches. The public rules page explains this scoring limit.
-Riot SoloQ match history is imported automatically during sync; old match history
-outside Riot's recent match list cannot be backfilled by this application.
+Add all participants and synchronize before the competition, then synchronize again
+when it starts. The first successful sync on or after `CHALLENGE_START_DATE` records
+the LP baseline for that challenge (and replaces any legacy pre-challenge baseline).
+Schedule the app to run during the event: Riot's recent-match API only exposes up to
+100 recent matches from the last 14 days. Match ID requests are filtered to SoloQ
+(`queue=420`) and start no earlier than the challenge start; matches are not imported
+before it starts or after it ends. Rank and LP syncing also stops after the challenge.
+
+LP standings, bounty bonuses, and DuoQ totals are calculated per challenge week from
+the stored daily LP snapshots. Completing the weekly minimum grants 15 mission points;
+each set of three consecutive valid SoloQ wins in a week grants 5 streak points.
+Profiles show champion usage, KDA, recent SoloQ matches, and achievements for a first
+win, 3/6-win streaks, 10/25 SoloQ games, and pentakills. Riot exposes
+current LP rather than LP gained for each individual match, so the daily game cap can
+be enforced for valid-game counts but cannot subtract LP from individual over-limit
+matches. A first sync after the scheduled start can only establish a baseline at that
+sync time; for a fair LP start, keep the app running and synchronize at the configured
+start time.
 
 The weekly draw is one-time and immutable. Its audit ID, timestamp, and random
 seed are published alongside the result. Existing draws created before this change

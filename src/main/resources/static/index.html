@@ -23,6 +23,7 @@
             <button class="nav-tab active" data-tab="soloq">Clasificación</button>
             <button class="nav-tab" data-tab="equipos">Equipos / DuoQ</button>
             <button class="nav-tab" data-tab="historial">Historial</button>
+            <button class="nav-tab" data-tab="perfiles">Perfiles</button>
             <button class="nav-tab" data-tab="grafica">LP</button>
             <button class="nav-tab" data-tab="reglas">Reglas</button>
         </div>
@@ -35,6 +36,7 @@
                 <span class="eyebrow">TEMPORADA ACTUAL</span>
                 <h1 id="pageTitle">Clasificación Solo/Duo</h1>
                 <p id="statusNotice" class="status-notice">Consultando estado del reto…</p>
+                <p id="countdown" class="countdown" aria-live="off">Calculando cuenta regresiva…</p>
             </div>
             <div class="header-pill">
                 <span id="statusWeek">SEMANA —</span>
@@ -59,19 +61,21 @@
                                 <th>Jugador</th>
                                 <th>Rol</th>
                                 <th>Rango actual</th>
-                                <th>LP netos</th>
-                                <th>Bonus</th>
+                                <th>LP semana</th>
+                                <th>Recompensa</th>
+                                <th>Misión</th>
+                                <th>Racha</th>
                                 <th>Partidas válidas</th>
                                 <th class="text-right">Puntos</th>
                             </tr>
                         </thead>
                         <tbody id="leaderboardBody">
-                            <tr><td colspan="8" class="empty">Cargando clasificación...</td></tr>
+                            <tr><td colspan="10" class="empty">Cargando clasificación...</td></tr>
                         </tbody>
                     </table>
                 </div>
             </div>
-            <p class="data-caption" id="rankCaption">Puntuación basada en LP netos observados por Riot.</p>
+            <p class="data-caption" id="rankCaption">Puntuación semanal: LP ganados, objetivo de recompensa, misión y rachas de victorias.</p>
         </section>
 
         <section id="tab-equipos" class="tab-content">
@@ -117,10 +121,25 @@
             </div>
         </section>
 
+        <section id="tab-perfiles" class="tab-content">
+            <div class="panel">
+                <div class="section-toolbar">
+                    <div>
+                        <h2>Perfil del participante</h2>
+                        <p class="muted">Campeones más usados, KDA, logros y partidas recientes del reto.</p>
+                    </div>
+                    <select id="profileFilter" aria-label="Seleccionar participante">
+                        <option value="">Selecciona un participante</option>
+                    </select>
+                </div>
+                <div id="profileContent"><p class="empty">Selecciona un participante en la clasificación.</p></div>
+            </div>
+        </section>
+
         <section id="tab-grafica" class="tab-content">
             <div class="panel">
                 <h2>Evolución de LP netos</h2>
-                <p class="muted">Comparativa de LP observados desde la primera sincronización.</p>
+                <p class="muted">LP observados durante el periodo oficial del reto; la clasificación compara el cambio de cada semana.</p>
                 <div class="chart-box"><canvas id="lpChart"></canvas></div>
             </div>
         </section>
@@ -134,12 +153,13 @@
             <div class="panel rules-panel">
                 <h2>Reglas del reto</h2>
                 <div class="rules-grid">
-                    <article><span class="rule-number">01</span><div><h3>Clasificación</h3><p>Se ordena por puntos: LP netos más bonus. Superar los LP netos del objetivo de recompensa otorga <strong id="bountyRule">20 puntos</strong>. En empate, gana quien tenga más LP netos; si continúa, decide el Riot ID alfabéticamente.</p></div></article>
-                    <article><span class="rule-number">02</span><div><h3>Actividad semanal</h3><p id="weeklyRule">Se requieren 10 partidas SoloQ válidas por semana. El mínimo se muestra como indicador de actividad y no altera los LP visibles.</p></div></article>
+                    <article><span class="rule-number">01</span><div><h3>Puntuación semanal</h3><p>La clasificación y el objetivo de recompensa comparan el LP ganado durante la semana, no el acumulado de temporada. Superar al objetivo otorga <strong id="bountyRule">20 puntos</strong>. Los desempates se resuelven por LP semanales y Riot ID.</p></div></article>
+                    <article><span class="rule-number">02</span><div><h3>Actividad y misión semanal</h3><p id="weeklyRule">Completar el mínimo semanal de partidas válidas otorga 15 puntos de misión.</p></div></article>
                     <article><span class="rule-number">03</span><div><h3>Límite diario</h3><p id="dailyRule">Solo las primeras cinco partidas SoloQ de cada día cuentan para el mínimo semanal. Las posteriores quedan registradas como excedidas.</p></div></article>
                     <article><span class="rule-number">04</span><div><h3>Parejas</h3><p>El organizador sortea parejas una sola vez por semana. El resultado publicado incluye fecha e identificador de auditoría y no se puede volver a sortear.</p></div></article>
                     <article><span class="rule-number">05</span><div><h3>Datos y discrepancias</h3><p>El rango y los LP vienen de Riot; el historial puede tardar en actualizarse. Informa cualquier discrepancia al organizador.</p></div></article>
                     <article><span class="rule-number">06</span><div><h3>Transparencia del límite</h3><p>Riot entrega el LP actual, no el LP ganado por cada partida. Por eso el límite diario afecta al conteo de partidas válidas, pero no puede restar LP de partidas individuales del total observado.</p></div></article>
+                    <article><span class="rule-number">07</span><div><h3>Rachas y logros</h3><p>Cada bloque de 3 victorias seguidas en la semana otorga 5 puntos. Los logros se muestran en el perfil de cada participante.</p></div></article>
                 </div>
                 <p id="dateRule" class="data-caption">Las fechas del reto las configura el organizador.</p>
             </div>

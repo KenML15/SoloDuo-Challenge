@@ -5,7 +5,10 @@ import com.kenml.soloduo.repository.MatchRecordRepository;
 import com.kenml.soloduo.service.AdminAuthorizationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.beans.factory.annotation.Value;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
@@ -15,16 +18,27 @@ public class MatchController {
 
     private final MatchRecordRepository matchRepository;
     private final AdminAuthorizationService adminAuthorizationService;
+    private final LocalDate challengeStartDate;
+    private final LocalDate challengeEndDate;
+    private final ZoneId challengeZone;
 
     public MatchController(MatchRecordRepository matchRepository,
-                           AdminAuthorizationService adminAuthorizationService) {
+                           AdminAuthorizationService adminAuthorizationService,
+                           @Value("${challenge.start-date:}") String challengeStartDate,
+                           @Value("${challenge.duration-weeks:6}") int durationWeeks,
+                           @Value("${challenge.time-zone:America/Mexico_City}") String challengeTimeZone) {
         this.matchRepository = matchRepository;
         this.adminAuthorizationService = adminAuthorizationService;
+        this.challengeStartDate = challengeStartDate.isBlank() ? null : LocalDate.parse(challengeStartDate);
+        this.challengeEndDate = this.challengeStartDate == null
+                ? null : this.challengeStartDate.plusWeeks(durationWeeks);
+        this.challengeZone = ZoneId.of(challengeTimeZone);
     }
 
     @GetMapping
     public List<MatchSummary> getAllMatches() {
         return matchRepository.findAllByOrderByPlayedAtDesc().stream()
+                .filter(this::isInChallenge)
                 .map(MatchController::toSummary)
                 .toList();
     }
@@ -47,7 +61,7 @@ public class MatchController {
 
     @GetMapping("/stats")
     public Map<String, Object> getStats() {
-        List<MatchRecord> all = matchRepository.findAll();
+        List<MatchRecord> all = matchRepository.findAll().stream().filter(this::isInChallenge).toList();
         long wins = all.stream().filter(MatchRecord::isVictory).count();
         long validGames = all.stream().filter(MatchRecord::isCountsForPoints).count();
         long losses = all.size() - wins;
@@ -75,6 +89,12 @@ public class MatchController {
                 match.getAssists(),
                 match.isCountsForPoints(),
                 match.getPlayedAt());
+    }
+
+    private boolean isInChallenge(MatchRecord match) {
+        if (challengeStartDate == null) return false;
+        LocalDate playedDate = match.getPlayedAt().atZone(challengeZone).toLocalDate();
+        return !playedDate.isBefore(challengeStartDate) && playedDate.isBefore(challengeEndDate);
     }
 
     public record MatchSummary(
