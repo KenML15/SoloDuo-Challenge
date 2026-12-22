@@ -5,6 +5,7 @@ import com.kenml.soloduo.model.Player;
 import com.kenml.soloduo.repository.DuoPairRepository;
 import com.kenml.soloduo.repository.PlayerRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
@@ -19,7 +20,10 @@ public class DuoMatchmakerService {
         this.duoPairRepository = duoPairRepository;
     }
 
+    @Transactional
     public List<DuoPair> generatePairsForWeek(int weekNumber) {
+        duoPairRepository.deleteByWeekNumber(weekNumber);
+
         List<Player> players = new ArrayList<>(playerRepository.findAll());
         Collections.shuffle(players);
 

@@ -8,6 +8,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.http.HttpStatus;
+import jakarta.validation.Valid;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.kenml.soloduo.model.Player;
 import com.kenml.soloduo.repository.PlayerRepository;
@@ -29,7 +33,11 @@ public class PlayerController {
     }
 
     @PostMapping
-    public Player createPlayer(@RequestBody Player player) {
+    @ResponseStatus(HttpStatus.CREATED)
+    public Player createPlayer(@Valid @RequestBody Player player) {
+        if (playerRepository.findByRiotId(player.getRiotId()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El Riot ID ya está registrado");
+        }
         return playerRepository.save(player);
     }
 }

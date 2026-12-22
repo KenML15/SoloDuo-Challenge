@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface DuoPairRepository extends JpaRepository<DuoPair, Long> {
     List<DuoPair> findByWeekNumber(int weekNumber);
+    void deleteByWeekNumber(int weekNumber);
 }

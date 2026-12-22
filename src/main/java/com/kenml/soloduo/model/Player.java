@@ -1,6 +1,8 @@
 package com.kenml.soloduo.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 
 @Entity
 @Table(name = "players")
@@ -11,6 +13,8 @@ public class Player {
     private Long id;
 
     @Column(nullable = false, unique = true)
+    @NotBlank
+    @Pattern(regexp = "^[^#]+#[^#]+$", message = "El Riot ID debe tener formato Nombre#TAG")
     private String riotId; // Ej: Nombre#LAN
 
     @Column(unique = true)
