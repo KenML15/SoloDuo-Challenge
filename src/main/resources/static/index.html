@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CACHI Solo/Dúo Challenge</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Navbar superior fija estilo SoloQChallenge -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <img src="img/logo.jpg" alt="CACHI Logo" class="nav-logo">
+            <span class="brand-title">CACHI <span>CHALLENGE</span></span>
+        </div>
+        <div class="nav-links">
+            <button class="nav-tab active" data-tab="soloq">Clasificación</button>
+            <button class="nav-tab" data-tab="equipos">Equipos / DuoQ</button>
+            <button class="nav-tab" data-tab="grafica">Gráfica LP</button>
+            <button class="nav-tab" data-tab="admin">Gestión</button>
+        </div>
+        <button id="syncBtn" class="btn-sync">⟳ Sincronizar</button>
+    </nav>
+
+    <main class="container">
+        <!-- Hero compacto -->
+        <header class="page-header">
+            <div>
+                <span class="eyebrow">TEMPORADA ACTUAL • 4–6 SEMANAS</span>
+                <h1 id="pageTitle">Clasificación SoloQ</h1>
+            </div>
+            <div class="header-pill">
+                Mín. <strong>10</strong>/sem • Máx. <strong>5</strong>/día
+            </div>
+        </header>
+
+        <!-- Vista 1: Clasificación SoloQ -->
+        <section id="tab-soloq" class="tab-content active">
+            <div class="standings-card">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="col-pos">#</th>
+                                <th>Jugador</th>
+                                <th>Rol</th>
+                                <th>Rango Actual</th>
+                                <th>LP Ganados</th>
+                                <th>Recompensa</th>
+                                <th class="text-right">Puntos</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboardBody">
+                            <tr><td colspan="7" class="empty">Cargando clasificación...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Vista 2: Equipos / Parejas DuoQ (estilo /equipos) -->
+        <section id="tab-equipos" class="tab-content">
+            <div class="section-toolbar">
+                <div class="week-picker">
+                    <label for="weekInput">Semana</label>
+                    <input type="number" id="weekInput" value="1" min="1">
+                    <button id="loadDuoBtn" class="btn-ghost">Cargar</button>
+                </div>
+                <button id="generateDuoBtn" class="btn-magenta">Sortear parejas</button>
+            </div>
+            <div id="duoGrid" class="teams-grid">
+                <p class="empty">Aún no hay parejas sorteadas para esta semana.</p>
+            </div>
+        </section>
+
+        <!-- Vista 3: Gráfica de LP -->
+        <section id="tab-grafica" class="tab-content">
+            <div class="panel">
+                <h2>Evolución de LP por día</h2>
+                <p class="muted">Comparativa de LP totales ganados desde el Día 1.</p>
+                <div class="chart-box">
+                    <canvas id="lpChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Vista 4: Gestión / Registro de jugadores -->
+        <section id="tab-admin" class="tab-content">
+            <div class="panel">
+                <h2>Agregar jugador al reto</h2>
+                <p class="muted">Usa el Riot ID exacto (ejemplo: <strong>Nombre#LAN</strong>) para sincronizar con Riot API.</p>
+                <form id="playerForm" class="player-form">
+                    <input type="text" id="riotId" placeholder="Riot ID (ej: Nombre#LAN)" required>
+                    <select id="mainRole">
+                        <option value="Top">Top</option>
+                        <option value="Jungle">Jungle</option>
+                        <option value="Mid">Mid</option>
+                        <option value="ADC">ADC</option>
+                        <option value="Support">Support</option>
+                    </select>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="bountyTarget">
+                        Objetivo Recompensa (+20)
+                    </label>
+                    <button type="submit" class="btn-magenta">Agregar jugador</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

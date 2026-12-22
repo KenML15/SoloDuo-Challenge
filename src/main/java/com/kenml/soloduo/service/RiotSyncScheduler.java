@@ -1,0 +1,39 @@
+package com.kenml.soloduo.service;
+
+import com.kenml.soloduo.model.Player;
+import com.kenml.soloduo.repository.PlayerRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+
+@Component
+public class RiotSyncScheduler {
+
+    private static final Logger log = LoggerFactory.getLogger(RiotSyncScheduler.class);
+
+    private final PlayerRepository playerRepository;
+    private final RiotApiService riotApiService;
+
+    public RiotSyncScheduler(PlayerRepository playerRepository, RiotApiService riotApiService) {
+        this.playerRepository = playerRepository;
+        this.riotApiService = riotApiService;
+    }
+
+    @Scheduled(fixedRate = 900000) // Cada 15 minutos
+    public void syncAllPlayers() {
+        List<Player> players = playerRepository.findAll();
+        if (players.isEmpty()) return;
+
+        log.info("Iniciando sincronización de LP para {} jugadores...", players.size());
+        for (Player player : players) {
+            try {
+                riotApiService.syncPlayerRank(player);
+            } catch (Exception e) {
+                log.warn("No se pudo sincronizar a {}: {}", player.getRiotId(), e.getMessage());
+            }
+        }
+    }
+}
