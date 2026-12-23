@@ -44,7 +44,7 @@ public class RiotApiService {
     public RiotApiService(PlayerRepository playerRepository,
                           DailyLpSnapshotRepository snapshotRepository,
                           MatchRecordRepository matchRepository,
-                          @Value("${challenge.time-zone:America/Mexico_City}") String challengeTimeZone,
+                          @Value("${challenge.time-zone:America/Costa_Rica}") String challengeTimeZone,
                           @Value("${challenge.maximum-daily-games:5}") int maximumDailyGames,
                           @Value("${challenge.start-date:}") String challengeStartDate,
                           @Value("${challenge.duration-weeks:6}") int challengeDurationWeeks) {
@@ -78,8 +78,11 @@ public class RiotApiService {
 
     public void syncPlayerRank(Player player) {
         LocalDate today = LocalDate.now(challengeZone);
-        if (challengeStartDate != null
-                && !today.isBefore(challengeStartDate.plusWeeks(challengeDurationWeeks))) {
+        LocalDate challengeEndDate = challengeStartDate == null
+                ? null : challengeStartDate.plusWeeks(challengeDurationWeeks);
+        boolean finalSync = challengeEndDate != null && today.equals(challengeEndDate);
+        if (challengeEndDate != null && today.isAfter(challengeEndDate)) return;
+        if (finalSync && challengeEndDate.equals(player.getChallengeFinalSyncDate())) {
             return;
         }
         if (player.getPuuid() == null || player.getPuuid().isBlank()) {
@@ -107,16 +110,21 @@ public class RiotApiService {
             player.setLastSyncedAt(LocalDateTime.now(challengeZone));
 
             boolean challengeActive = isChallengeActive(today);
-            if (challengeActive && !challengeStartDate.equals(player.getChallengeBaselineDate())) {
+            if ((challengeActive || finalSync)
+                    && !challengeStartDate.equals(player.getChallengeBaselineDate())) {
                 player.setInitialTier(player.getCurrentTier());
                 player.setInitialRank(player.getCurrentRank());
                 player.setInitialLp(player.getCurrentLp());
                 player.setChallengeBaselineDate(challengeStartDate);
             }
             playerRepository.save(player);
-            if (challengeActive) {
-                saveDailySnapshot(player);
+            if (challengeActive || finalSync) {
                 syncRecentSoloQueueMatches(player);
+                saveDailySnapshot(player, finalSync ? challengeEndDate.minusDays(1) : today);
+                if (finalSync) {
+                    player.setChallengeFinalSyncDate(challengeEndDate);
+                    playerRepository.save(player);
+                }
             }
             break;
         }
@@ -195,14 +203,13 @@ public class RiotApiService {
         matchRepository.save(record);
     }
 
-    private void saveDailySnapshot(Player player) {
-        LocalDate today = LocalDate.now(challengeZone);
+    private void saveDailySnapshot(Player player, LocalDate snapshotDate) {
         DailyLpSnapshot snapshot = snapshotRepository
-                .findByPlayerIdAndSnapshotDate(player.getId(), today)
+                .findByPlayerIdAndSnapshotDate(player.getId(), snapshotDate)
                 .orElseGet(() -> {
                     DailyLpSnapshot newSnapshot = new DailyLpSnapshot();
                     newSnapshot.setPlayer(player);
-                    newSnapshot.setSnapshotDate(today);
+                    newSnapshot.setSnapshotDate(snapshotDate);
                     return newSnapshot;
                 });
 

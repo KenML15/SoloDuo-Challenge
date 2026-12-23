@@ -21,7 +21,7 @@ Configure the challenge before launch:
 | `CHALLENGE_MINIMUM_WEEKLY_GAMES` | Valid SoloQ games required each week | `10` |
 | `CHALLENGE_MAXIMUM_DAILY_GAMES` | Maximum SoloQ games counted each day | `5` |
 | `CHALLENGE_PRIZE` | Prize text displayed on the public rules page | `Por definir` |
-| `CHALLENGE_TIME_ZONE` | Time zone used for week and daily game boundaries | `America/Mexico_City` |
+| `CHALLENGE_TIME_ZONE` | Time zone used for week and daily game boundaries | `America/Costa_Rica` |
 
 Add all participants and synchronize before the competition, then synchronize again
 when it starts. The first successful sync on or after `CHALLENGE_START_DATE` records
@@ -32,8 +32,12 @@ Schedule the app to run during the event: Riot's recent-match API only exposes u
 before it starts or after it ends. Rank and LP syncing also stops after the challenge.
 
 LP standings, bounty bonuses, and DuoQ totals are calculated per challenge week from
-the stored daily LP snapshots. Completing the weekly minimum grants 15 mission points;
-each set of three consecutive valid SoloQ wins in a week grants 5 streak points.
+the stored daily LP snapshots. Eight valid SoloQ wins in a week grant 15 mission
+points; each set of three consecutive valid SoloQ wins in a week grants 5 streak
+points. The season leaderboard uses total LP since the challenge baseline and
+accumulates bounty, mission, and streak points earned in each week. At the configured
+end boundary, the scheduler performs a final sync and records its LP snapshot for the
+last day of the challenge.
 Profiles show champion usage, KDA, recent SoloQ matches, and achievements for a first
 win, 3/6-win streaks, 10/25 SoloQ games, and pentakills. Riot exposes
 current LP rather than LP gained for each individual match, so the daily game cap can
@@ -41,6 +45,11 @@ be enforced for valid-game counts but cannot subtract LP from individual over-li
 matches. A first sync after the scheduled start can only establish a baseline at that
 sync time; for a fair LP start, keep the app running and synchronize at the configured
 start time.
+
+Before publishing, register a Riot developer product and configure its API key as
+`RIOT_API_KEY`; choose a host that keeps the app running, provides HTTPS, and preserves
+the `data/` directory. Configure `ADMIN_TOKEN`, `CHALLENGE_START_DATE`, and
+`CHALLENGE_PRIZE` as host secrets/environment variables, and back up `data/` regularly.
 
 The weekly draw is one-time and immutable. Its audit ID, timestamp, and random
 seed are published alongside the result. Existing draws created before this change

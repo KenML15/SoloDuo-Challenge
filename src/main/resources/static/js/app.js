@@ -1,7 +1,7 @@
 const API = '/api';
 let chartSnapshots = [];
 let cachedMatches = [];
-let challengeRules = { minimumWeeklyGames: 10, maximumDailyGames: 5 };
+let challengeRules = { minimumWeeklyGames: 10, missionWeeklyWins: 8, maximumDailyGames: 5 };
 let lastBoardSignature = null;
 const drawSignatures = new Map();
 let noticeTimer;
@@ -62,7 +62,7 @@ async function loadStatus() {
         document.getElementById('statusWeek').textContent = status.currentWeek
             ? `SEMANA ${status.currentWeek}`
             : 'SEMANA ACTUAL';
-        document.getElementById('headerGames').textContent = `${status.minimumWeeklyGames} partidas`;
+        document.getElementById('headerGames').textContent = `${status.minimumWeeklyGames} partidas mín.`;
         document.getElementById('headerSync').textContent = status.lastSyncDate
             ? `Actualizado ${status.lastSyncDate}`
             : 'Aún sin sincronizar';
@@ -72,9 +72,9 @@ async function loadStatus() {
         document.getElementById('rulePrize').textContent = status.prize || 'Por definir';
         document.getElementById('bountyRule').textContent = `${status.bountyBonusPoints} puntos`;
         document.getElementById('weeklyRule').textContent =
-            `Completar ${status.minimumWeeklyGames} partidas SoloQ válidas por semana otorga 15 puntos de misión.`;
+            `Gana ${status.missionWeeklyWins} partidas SoloQ válidas en la semana para obtener 15 puntos acumulables.`;
         document.getElementById('dailyRule').textContent =
-            `Solo las primeras ${status.maximumDailyGames} partidas SoloQ de cada día cuentan para el mínimo semanal. Las posteriores quedan registradas como excedidas. Zona horaria: ${status.timeZone}.`;
+            `Solo las primeras ${status.maximumDailyGames} partidas SoloQ de cada día cuentan para el mínimo de ${status.minimumWeeklyGames} partidas semanales. Las posteriores quedan registradas como excedidas. Zona horaria: ${status.timeZone}.`;
         document.getElementById('dateRule').textContent = status.startDateConfigured
             ? `Semana ${status.currentWeek || 1}: ${status.weekStart} – ${status.weekEnd}. Periodo: ${status.startDate} – ${status.endDate}.`
             : 'La fecha de inicio aún no está configurada por el organizador; no se importan partidas ni se calculan puntos.';
@@ -127,7 +127,8 @@ async function loadLeaderboard() {
     try {
         const rows = await getJson(`${API}/challenge/leaderboard`);
         const boardSignature = JSON.stringify(rows.map(row =>
-            [row.id, row.totalScore, row.weeklyGames, row.streakBonus, row.missionBonus, row.bountyBonus]));
+            [row.id, row.totalScore, row.netLpGain, row.weeklyGames, row.weeklyWins,
+                row.streakBonus, row.missionBonus, row.bountyBonus]));
         if (lastBoardSignature !== null && boardSignature !== lastBoardSignature) {
             showLiveNotice('La clasificación o la actividad semanal se ha actualizado.');
         }
@@ -156,9 +157,9 @@ async function loadLeaderboard() {
                 : 'Sin sincronizar';
             const bounty = player.bountyTarget ? '<span class="badge-bounty">OBJETIVO</span>' : '';
             const bonus = player.bountyBonus > 0 ? `<span class="lp-pos">+${player.bountyBonus}</span>` : '<span class="muted">—</span>';
-            const progress = Math.min(100, Math.round((player.weeklyGames / challengeRules.minimumWeeklyGames) * 100));
-            const progressClass = player.meetsWeeklyMinimum ? 'complete' : 'pending';
-            const progressLabel = player.meetsWeeklyMinimum ? 'Mínimo listo' : 'Pendiente';
+            const progress = Math.min(100, Math.round((player.weeklyWins / challengeRules.missionWeeklyWins) * 100));
+            const progressClass = player.weeklyMissionComplete ? 'complete' : 'pending';
+            const progressLabel = player.weeklyMissionComplete ? 'Misión completa' : 'En progreso';
             const initials = escapeHtml((player.riotId || '?').charAt(0).toUpperCase());
 
             return `
@@ -169,9 +170,9 @@ async function loadLeaderboard() {
                     <td>${tier}</td>
                     <td class="${lpClass}">${lpValue} LP</td>
                     <td>${bonus}</td>
-                    <td>${player.missionBonus ? '<span class="lp-pos">+15 pts</span>' : '<span class="muted">Pendiente</span>'}</td>
+                    <td>${player.missionBonus ? `<span class="lp-pos">+${player.missionBonus} pts</span>` : '<span class="muted">—</span>'}</td>
                     <td>${player.streakBonus ? `<span class="lp-pos">+${player.streakBonus} pts</span>` : '<span class="muted">—</span>'}</td>
-                    <td><div class="weekly-progress ${progressClass}"><span>${player.weeklyGames}/${challengeRules.minimumWeeklyGames} partidas</span><div class="progress-track"><i style="width:${progress}%"></i></div><span class="weekly-status">${progressLabel}</span></div></td>
+                    <td><div class="weekly-progress ${progressClass}"><span>${player.weeklyWins}/${challengeRules.missionWeeklyWins} victorias</span><div class="progress-track"><i style="width:${progress}%"></i></div><span class="weekly-status">${progressLabel} · ${player.weeklyGames}/${challengeRules.minimumWeeklyGames} partidas mín.</span></div></td>
                     <td class="text-right score-cell">${player.totalScore} pts</td>
                 </tr>`;
         }).join('');

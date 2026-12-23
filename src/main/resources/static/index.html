@@ -61,12 +61,12 @@
                                 <th>Jugador</th>
                                 <th>Rol</th>
                                 <th>Rango actual</th>
-                                <th>LP semana</th>
-                                <th>Recompensa</th>
-                                <th>Misión</th>
-                                <th>Racha</th>
-                                <th>Partidas válidas</th>
-                                <th class="text-right">Puntos</th>
+                                <th>LP totales</th>
+                                <th>Recompensa acum.</th>
+                                <th>Misión acum.</th>
+                                <th>Racha acum.</th>
+                                <th>Victoria misión</th>
+                                <th class="text-right">Puntos totales</th>
                             </tr>
                         </thead>
                         <tbody id="leaderboardBody">
@@ -75,7 +75,7 @@
                     </table>
                 </div>
             </div>
-            <p class="data-caption" id="rankCaption">Puntuación semanal: LP ganados, objetivo de recompensa, misión y rachas de victorias.</p>
+            <p class="data-caption" id="rankCaption">La clasificación muestra LP totales del reto y acumula los bonos semanales de recompensa, misión y racha.</p>
         </section>
 
         <section id="tab-equipos" class="tab-content">
@@ -153,8 +153,8 @@
             <div class="panel rules-panel">
                 <h2>Reglas del reto</h2>
                 <div class="rules-grid">
-                    <article><span class="rule-number">01</span><div><h3>Puntuación semanal</h3><p>La clasificación y el objetivo de recompensa comparan el LP ganado durante la semana, no el acumulado de temporada. Superar al objetivo otorga <strong id="bountyRule">20 puntos</strong>. Los desempates se resuelven por LP semanales y Riot ID.</p></div></article>
-                    <article><span class="rule-number">02</span><div><h3>Actividad y misión semanal</h3><p id="weeklyRule">Completar el mínimo semanal de partidas válidas otorga 15 puntos de misión.</p></div></article>
+                    <article><span class="rule-number">01</span><div><h3>Clasificación y recompensa semanal</h3><p>La clasificación usa LP totales del reto más los bonos acumulados. El objetivo de recompensa se compara por semana; superarlo otorga <strong id="bountyRule">20 puntos</strong> acumulables.</p></div></article>
+                    <article><span class="rule-number">02</span><div><h3>Misión semanal</h3><p id="weeklyRule">Gana 8 partidas SoloQ válidas en la semana para obtener 15 puntos acumulables.</p></div></article>
                     <article><span class="rule-number">03</span><div><h3>Límite diario</h3><p id="dailyRule">Solo las primeras cinco partidas SoloQ de cada día cuentan para el mínimo semanal. Las posteriores quedan registradas como excedidas.</p></div></article>
                     <article><span class="rule-number">04</span><div><h3>Parejas</h3><p>El organizador sortea parejas una sola vez por semana. El resultado publicado incluye fecha e identificador de auditoría y no se puede volver a sortear.</p></div></article>
                     <article><span class="rule-number">05</span><div><h3>Datos y discrepancias</h3><p>El rango y los LP vienen de Riot; el historial puede tardar en actualizarse. Informa cualquier discrepancia al organizador.</p></div></article>

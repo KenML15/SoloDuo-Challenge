@@ -26,7 +26,7 @@ public class MatchController {
                            AdminAuthorizationService adminAuthorizationService,
                            @Value("${challenge.start-date:}") String challengeStartDate,
                            @Value("${challenge.duration-weeks:6}") int durationWeeks,
-                           @Value("${challenge.time-zone:America/Mexico_City}") String challengeTimeZone) {
+                           @Value("${challenge.time-zone:America/Costa_Rica}") String challengeTimeZone) {
         this.matchRepository = matchRepository;
         this.adminAuthorizationService = adminAuthorizationService;
         this.challengeStartDate = challengeStartDate.isBlank() ? null : LocalDate.parse(challengeStartDate);

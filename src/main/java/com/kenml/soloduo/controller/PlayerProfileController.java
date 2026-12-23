@@ -34,7 +34,7 @@ public class PlayerProfileController {
                                    MatchRecordRepository matchRepository,
                                    @Value("${challenge.start-date:}") String challengeStartDate,
                                    @Value("${challenge.duration-weeks:6}") int durationWeeks,
-                                   @Value("${challenge.time-zone:America/Mexico_City}") String challengeTimeZone) {
+                                   @Value("${challenge.time-zone:America/Costa_Rica}") String challengeTimeZone) {
         this.playerRepository = playerRepository;
         this.matchRepository = matchRepository;
         this.challengeStartDate = challengeStartDate.isBlank() ? null : LocalDate.parse(challengeStartDate);

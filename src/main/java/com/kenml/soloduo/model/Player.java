@@ -42,6 +42,7 @@ public class Player {
     private boolean playedSoloLastWeek;
 
     private LocalDateTime lastSyncedAt;
+    private LocalDate challengeFinalSyncDate;
 
     @Column(nullable = false, columnDefinition = "boolean default true")
     private boolean active = true;
@@ -90,6 +91,9 @@ public class Player {
 
     public LocalDateTime getLastSyncedAt() { return lastSyncedAt; }
     public void setLastSyncedAt(LocalDateTime lastSyncedAt) { this.lastSyncedAt = lastSyncedAt; }
+
+    public LocalDate getChallengeFinalSyncDate() { return challengeFinalSyncDate; }
+    public void setChallengeFinalSyncDate(LocalDate challengeFinalSyncDate) { this.challengeFinalSyncDate = challengeFinalSyncDate; }
 
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }

@@ -22,7 +22,7 @@ public class RiotSyncScheduler {
         this.riotApiService = riotApiService;
     }
 
-    @Scheduled(fixedRate = 900000) // Cada 15 minutos
+    @Scheduled(cron = "0 */15 * * * *", zone = "${challenge.time-zone:America/Costa_Rica}")
     public void syncAllPlayers() {
         List<Player> players = playerRepository.findAllByActiveTrue();
         if (players.isEmpty()) return;
