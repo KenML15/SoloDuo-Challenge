@@ -1,0 +1,114 @@
+.sel {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow-y: auto;
+  display: flex;
+  padding: 32px 20px;
+  background: radial-gradient(
+    circle at 50% 0%,
+    #3b1b86 0%,
+    #140c33 45%,
+    #090714 100%
+  );
+  color: #fff;
+  text-align: center;
+}
+.sel[hidden] {
+  display: none;
+}
+.sel-box {
+  margin: auto;
+  width: 100%;
+  max-width: 760px;
+}
+.sel-logo {
+  width: 130px;
+  border-radius: 24px;
+  box-shadow: 0 0 45px rgba(138, 63, 252, 0.7);
+}
+.sel h2 {
+  margin: 20px 0 28px;
+  font-size: clamp(28px, 5vw, 42px);
+  color: #ffd93d;
+  text-shadow: 0 4px 0 #b3470a;
+}
+.sel-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+}
+.sel-card {
+  flex: 1 1 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 30px 22px;
+  border-radius: 22px;
+  border: 2px solid var(--c);
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.09),
+    rgba(255, 255, 255, 0.02)
+  );
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.sel-card:hover,
+.sel-card:focus-visible {
+  transform: translateY(-6px);
+  box-shadow: 0 0 34px var(--c);
+}
+.sel-oficial {
+  --c: #ffc533;
+}
+.sel-prueba {
+  --c: #3ef0c0;
+}
+.sel-tag {
+  padding: 4px 14px;
+  border-radius: 99px;
+  background: var(--c);
+  color: #140c33;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.sel-card strong {
+  font-size: 23px;
+  line-height: 1.25;
+}
+.sel-text {
+  color: #c9c0ee;
+}
+.sel-btn {
+  margin-top: auto;
+  padding: 10px 28px;
+  border-radius: 12px;
+  border: 1px solid var(--c);
+  color: var(--c);
+  font-weight: 800;
+}
+.sel-switch {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9000;
+  padding: 10px 16px;
+  border-radius: 99px;
+  border: 1px solid #8a3ffc;
+  background: #1b1440;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sel-card {
+    transition: none;
+  }
+}
