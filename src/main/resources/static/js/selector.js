@@ -1,7 +1,7 @@
 (() => {
     // Cambie la segunda dirección por la real de su servicio de prueba
     const OFICIAL = 'https://soloduo-challenge.onrender.com';
-    const PRUEBA = 'https://cachi-prueba.onrender.com';
+    const PRUEBA = 'https://soloduo-challenge-1.onrender.com';
 
     const params = new URLSearchParams(location.search);
     const enPrueba = location.origin === PRUEBA;
