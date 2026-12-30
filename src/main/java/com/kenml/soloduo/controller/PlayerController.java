@@ -46,7 +46,7 @@ public class PlayerController {
         return players.stream()
                 .map(player -> new PlayerSummary(
                         player.getId(), player.getRiotId(), player.getMainRole(),
-                        player.getCurrentTier(), player.getCurrentRank(), player.getCurrentLp(), player.isActive()))
+                        player.getCurrentTier(), player.getCurrentRank(), player.getCurrentLp(), player.isActive(), player.isBountyTarget()))
                 .toList();
     }
 
@@ -64,7 +64,7 @@ public class PlayerController {
         Player savedPlayer = playerRepository.save(player);
         return new PlayerSummary(
                 savedPlayer.getId(), savedPlayer.getRiotId(), savedPlayer.getMainRole(),
-                savedPlayer.getCurrentTier(), savedPlayer.getCurrentRank(), savedPlayer.getCurrentLp(), savedPlayer.isActive());
+                savedPlayer.getCurrentTier(), savedPlayer.getCurrentRank(), savedPlayer.getCurrentLp(), savedPlayer.isActive(), savedPlayer.isBountyTarget());
     }
 
     @DeleteMapping("/{id}")
@@ -94,8 +94,48 @@ public class PlayerController {
         Player savedPlayer = playerRepository.save(player);
         return new PlayerSummary(
                 savedPlayer.getId(), savedPlayer.getRiotId(), savedPlayer.getMainRole(),
-                savedPlayer.getCurrentTier(), savedPlayer.getCurrentRank(), savedPlayer.getCurrentLp(), savedPlayer.isActive());
+                savedPlayer.getCurrentTier(), savedPlayer.getCurrentRank(), savedPlayer.getCurrentLp(), savedPlayer.isActive(), savedPlayer.isBountyTarget());
     }
+
+    @org.springframework.web.bind.annotation.PutMapping("/{id}/avatar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setAvatar(@PathVariable Long id, @RequestBody AvatarUpdate update,
+                          @RequestHeader(value = "Authorization", required = false) String authorization) {
+        adminAuthorizationService.requireAdmin(authorization);
+        String image = update.image();
+        if (image == null || image.length() > 100000
+                || !image.matches("data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Imagen inválida");
+        }
+        Player player = find(id);
+        player.setAvatar(image);
+        playerRepository.save(player);
+    }
+
+    @GetMapping(value = "/{id}/avatar", produces = "image/jpeg")
+    public byte[] getAvatar(@PathVariable Long id) {
+        String image = find(id).getAvatar();
+        if (image == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return java.util.Base64.getDecoder().decode(image.substring(image.indexOf(',') + 1));
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/{id}/bounty")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setBounty(@PathVariable Long id,
+                          @RequestHeader(value = "Authorization", required = false) String authorization) {
+        adminAuthorizationService.requireAdmin(authorization);
+        Player chosen = find(id);
+        List<Player> players = playerRepository.findAllByOrderByIdAsc();
+        players.forEach(p -> p.setBountyTarget(p.getId().equals(chosen.getId())));
+        playerRepository.saveAll(players);
+    }
+
+    private Player find(Long id) {
+        return playerRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participante no encontrado"));
+    }
+
+    public record AvatarUpdate(String image) {}
 
     public record PlayerSummary(
             Long id,
@@ -104,7 +144,8 @@ public class PlayerController {
             String tier,
             String rank,
             int currentLp,
-            boolean active
+            boolean active,
+            boolean bountyTarget
     ) {}
 
     public record PlayerStatusUpdate(boolean active) {}

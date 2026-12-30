@@ -165,7 +165,7 @@ async function loadLeaderboard() {
             return `
                 <tr>
                     <td class="col-pos"><span class="pos-badge ${positionClass}">${position}</span></td>
-                    <td><div class="player-cell"><span class="player-avatar">${initials}</span><div><button class="player-history-link" type="button" data-profile-player="${player.id}">${escapeHtml(player.riotId)}</button>${bounty}</div></div></td>
+                    <td><div class="player-cell"><span class="player-avatar">${initials}<img src="${API}/players/${player.id}/avatar" alt="" onerror="this.remove()"></span><div><button class="player-history-link" type="button" data-profile-player="${player.id}">${escapeHtml(player.riotId)}</button>${bounty}</div></div></td>
                     <td><span class="role-chip">${escapeHtml(player.mainRole || '-').toUpperCase()}</span></td>
                     <td>${tier}</td>
                     <td class="${lpClass}">${lpValue} LP</td>

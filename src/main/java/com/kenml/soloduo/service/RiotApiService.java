@@ -48,7 +48,21 @@ public class RiotApiService {
                           @Value("${challenge.maximum-daily-games:5}") int maximumDailyGames,
                           @Value("${challenge.start-date:}") String challengeStartDate,
                           @Value("${challenge.duration-weeks:6}") int challengeDurationWeeks) {
-        this.restClient = RestClient.create();
+        this.restClient = RestClient.builder().requestInterceptor((request, body, execution) -> {
+            var response = execution.execute(request, body);
+            for (int attempt = 0; attempt < 3 && response.getStatusCode().value() == 429; attempt++) {
+                String wait = response.getHeaders().getFirst("Retry-After");
+                response.close();
+                try {
+                    Thread.sleep(1000L * Math.min(120, wait == null ? 10 : Long.parseLong(wait)));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new java.io.IOException("Sincronización interrumpida", e);
+                }
+                response = execution.execute(request, body);
+            }
+            return response;
+        }).build();
         this.playerRepository = playerRepository;
         this.snapshotRepository = snapshotRepository;
         this.matchRepository = matchRepository;
@@ -104,9 +118,14 @@ public class RiotApiService {
         for (JsonNode entry : entries) {
             if (!"RANKED_SOLO_5x5".equals(entry.path("queueType").asText())) continue;
 
-            player.setCurrentTier(entry.path("tier").asText());
-            player.setCurrentRank(entry.path("rank").asText());
-            player.setCurrentLp(entry.path("leaguePoints").asInt());
+            // Un reintento tardío del cierre no toma LP ganados después del reto
+            boolean lateFinal = finalSync
+                    && java.time.LocalTime.now(challengeZone).isAfter(java.time.LocalTime.of(0, 30));
+            if (!lateFinal) {
+                player.setCurrentTier(entry.path("tier").asText());
+                player.setCurrentRank(entry.path("rank").asText());
+                player.setCurrentLp(entry.path("leaguePoints").asInt());
+            }
             player.setLastSyncedAt(LocalDateTime.now(challengeZone));
 
             boolean challengeActive = isChallengeActive(today);

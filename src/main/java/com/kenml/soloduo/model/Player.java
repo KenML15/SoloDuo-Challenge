@@ -44,6 +44,10 @@ public class Player {
     private LocalDateTime lastSyncedAt;
     private LocalDate challengeFinalSyncDate;
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(length = 120000)
+    private String avatar;
+
     @Column(nullable = false, columnDefinition = "boolean default true")
     private boolean active = true;
 
@@ -94,6 +98,9 @@ public class Player {
 
     public LocalDate getChallengeFinalSyncDate() { return challengeFinalSyncDate; }
     public void setChallengeFinalSyncDate(LocalDate challengeFinalSyncDate) { this.challengeFinalSyncDate = challengeFinalSyncDate; }
+
+    public String getAvatar() { return avatar; }
+    public void setAvatar(String avatar) { this.avatar = avatar; }
 
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }

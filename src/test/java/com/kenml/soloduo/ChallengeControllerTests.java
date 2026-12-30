@@ -85,10 +85,10 @@ class ChallengeControllerTests {
 
         assertEquals(competitor.getId(), board.get(0).id());
         assertEquals(250, board.get(0).netLpGain());
-        assertEquals(40, board.get(0).bountyBonus());
+        assertEquals(20, board.get(0).bountyBonus());
         assertEquals(20, board.get(0).streakBonus());
         assertEquals(30, board.get(0).missionBonus());
-        assertEquals(340, board.get(0).totalScore());
+        assertEquals(320, board.get(0).totalScore());
         assertEquals(200, board.get(1).netLpGain());
     }
 

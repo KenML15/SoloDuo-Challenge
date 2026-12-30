@@ -26,7 +26,8 @@ import java.util.*;
 public class ChallengeController {
 
     private static final Logger log = LoggerFactory.getLogger(ChallengeController.class);
-    private static final int MISSION_WEEKLY_WINS = 8;
+    @Value("${challenge.mission-weekly-wins:6}")
+    private int missionWeeklyWins = 6;
     private final PlayerRepository playerRepository;
     private final DailyLpSnapshotRepository snapshotRepository;
     private final DuoPairRepository duoPairRepository;
@@ -96,20 +97,21 @@ public class ChallengeController {
             for (int weekNumber = 1; weekNumber <= completedWeeks; weekNumber++) {
                 WeekWindow bonusWeek = weekWindow(weekNumber);
                 int playerWeekLp = weeklyLpGain(p, bonusWeek);
-                if (!p.isBountyTarget() && bountyTargetOpt.isPresent()
+                if (!LocalDate.now(challengeZone).isBefore(bonusWeek.end())
+                        && !p.isBountyTarget() && bountyTargetOpt.isPresent()
                         && playerWeekLp > weeklyLpGain(bountyTargetOpt.get(), bonusWeek)) {
                     bountyBonus += bountyBonusPoints;
                 }
                 List<com.kenml.soloduo.model.MatchRecord> matches = validWeeklyMatches(p, bonusWeek);
                 streakBonus += weeklyStreakBonus(matches);
                 long weeklyWins = matches.stream().filter(com.kenml.soloduo.model.MatchRecord::isVictory).count();
-                if (weeklyWins >= MISSION_WEEKLY_WINS) missionBonus += 15;
+                if (weeklyWins >= missionWeeklyWins) missionBonus += 15;
                 if (week.number() != null && weekNumber == week.number()) weeklyMatches = matches;
             }
             long weeklyGames = weeklyMatches.size();
             long weeklyWins = weeklyMatches.stream()
                     .filter(com.kenml.soloduo.model.MatchRecord::isVictory).count();
-            boolean weeklyMissionComplete = weeklyWins >= MISSION_WEEKLY_WINS;
+            boolean weeklyMissionComplete = weeklyWins >= missionWeeklyWins;
 
             board.add(new LeaderboardEntry(
                     p.getId(),
@@ -229,7 +231,7 @@ public class ChallengeController {
                 week.end().minusDays(1),
                 lastSyncDate,
                 minimumWeeklyGames,
-                MISSION_WEEKLY_WINS,
+                missionWeeklyWins,
                 maximumDailyGames,
                 challengePrize,
                 endDate != null && !today.isBefore(endDate),

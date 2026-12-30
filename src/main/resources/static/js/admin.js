@@ -65,10 +65,12 @@ async function loadRoster() {
         }
         body.innerHTML = players.map(player => `
             <tr>
-                <td>${escapeHtml(player.riotId)}</td>
+                <td>${escapeHtml(player.riotId)}${player.bountyTarget ? ' 🎯' : ''}</td>
                 <td>${escapeHtml(player.mainRole || '—')}</td>
                 <td>${player.active ? '<span class="lp-pos">Activo</span>' : '<span class="match-excluded">Inactivo</span>'}</td>
-                <td><button class="btn-ghost roster-toggle" type="button" data-id="${player.id}" data-active="${!player.active}">${player.active ? 'Desactivar' : 'Reactivar'}</button></td>
+                <td><button class="btn-ghost roster-toggle" type="button" data-id="${player.id}" data-active="${!player.active}">${player.active ? 'Desactivar' : 'Reactivar'}</button>
+                    <label class="btn-ghost">Foto<input type="file" accept="image/*" class="avatar-input" data-id="${player.id}" hidden></label>
+                    ${player.active && !player.bountyTarget ? `<button class="btn-ghost bounty-set" type="button" data-id="${player.id}">Poner recompensa</button>` : ''}</td>
             </tr>`).join('');
     } catch (error) {
         body.innerHTML = `<tr><td colspan="4" class="empty">${escapeHtml(error.message)}</td></tr>`;
@@ -173,6 +175,44 @@ document.getElementById('generateDuoBtn').addEventListener('click', async (event
 document.getElementById('checkDrawBtn').addEventListener('click', checkDraw);
 document.getElementById('weekInput').addEventListener('change', checkDraw);
 document.getElementById('refreshRosterBtn').addEventListener('click', loadRoster);
+async function toAvatar(file) {
+    const bitmap = await createImageBitmap(file);
+    const side = Math.min(bitmap.width, bitmap.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 160;
+    canvas.getContext('2d').drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2,
+        side, side, 0, 0, 160, 160);
+    return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+document.getElementById('rosterBody').addEventListener('change', async (event) => {
+    const input = event.target.closest('.avatar-input');
+    if (!input || !input.files[0]) return;
+    const message = document.getElementById('playerMessage');
+    try {
+        const response = await fetch(`${API}/players/${input.dataset.id}/avatar`, {
+            method: 'PUT',
+            headers: adminHeaders(true),
+            body: JSON.stringify({ image: await toAvatar(input.files[0]) })
+        });
+        if (!response.ok) throw new Error('No se pudo guardar la foto.');
+        message.textContent = 'Foto guardada.';
+    } catch (error) {
+        message.textContent = error.message;
+    }
+});
+
+document.getElementById('rosterBody').addEventListener('click', async (event) => {
+    const bounty = event.target.closest('.bounty-set');
+    if (!bounty) return;
+    const response = await fetch(`${API}/players/${bounty.dataset.id}/bounty`, {
+        method: 'PUT',
+        headers: adminHeaders()
+    });
+    if (response.ok) await loadRoster();
+    else document.getElementById('playerMessage').textContent = 'No se pudo cambiar la recompensa.';
+});
+
 document.getElementById('rosterBody').addEventListener('click', async (event) => {
     const button = event.target.closest('.roster-toggle');
     if (!button) return;
